@@ -1,0 +1,43 @@
+R3 query rewrite evidence, 2026-12-07 America/Vancouver
+Original R3 result check at 50,000 applications exceeded the 180-second subprocess timeout.
+This is a censored client-time observation, not an exact server execution time. The outstanding statement was cancelled before retesting.
+The original plan used a DEPENDENT SUBQUERY with student_id ref lookup; ANALYZE TABLE did not remove that repeated work.
+Original EXPLAIN:
+1	PRIMARY	a	NULL	index	NULL	PRIMARY	4	NULL	49454	100.00	Using where
+2	DEPENDENT SUBQUERY	other	NULL	ref	student_id	student_id	4	coop_final_c8609d58ba_50000.a.student_id	9	100.00	NULL
+
+Original EXPLAIN after ANALYZE TABLE:
+1	PRIMARY	a	NULL	index	NULL	PRIMARY	4	NULL	49454	100.00	Using where
+2	DEPENDENT SUBQUERY	other	NULL	ref	student_id	student_id	4	coop_final_c8609d58ba_50000.a.student_id	9	100.00	NULL
+
+Final query:
+-- Numerically higher priority values mean less urgent applications in this tracker.
+-- Group each student once instead of recalculating the average per application.
+SELECT a.application_id, a.student_id, a.priority
+FROM Application AS a
+JOIN (
+    SELECT student_id, AVG(priority) AS mean_priority
+    FROM Application
+    GROUP BY student_id
+) AS student_average ON student_average.student_id = a.student_id
+WHERE a.priority > student_average.mean_priority
+ORDER BY a.application_id
+Final EXPLAIN:
+1	PRIMARY	<derived2>	NULL	ALL	NULL	NULL	NULL	NULL	49454	100.00	Using temporary; Using filesort
+1	PRIMARY	a	NULL	ref	student_id	student_id	4	student_average.student_id	9	33.33	Using where
+2	DERIVED	Application	NULL	index	student_id	student_id	8	NULL	49454	100.00	NULL
+
+Final EXPLAIN ANALYZE:
+-> Sort: a.application_id  (actual time=62.2..62.5 rows=10000 loops=1)
+    -> Stream results  (cost=133309 rows=16483) (actual time=27.4..60.7 rows=10000 loops=1)
+        -> Nested loop inner join  (cost=133309 rows=16483) (actual time=27.4..60.1 rows=10000 loops=1)
+            -> Table scan on student_average  (cost=10578..10646 rows=5194) (actual time=27.4..27.7 rows=5250 loops=1)
+                -> Materialize  (cost=10578..10578 rows=5194) (actual time=27.4..27.4 rows=5250 loops=1)
+                    -> Group aggregate: avg(application.priority)  (cost=10059 rows=5194) (actual time=0.2..26.9 rows=5250 loops=1)
+                        -> Index scan on Application using student_id  (cost=5114 rows=49454) (actual time=0.191..25.1 rows=50000 loops=1)
+            -> Filter: (a.priority > student_average.mean_priority)  (cost=2.38 rows=3.17) (actual time=0.00364..0.00607 rows=1.9 loops=5250)
+                -> Index lookup on a using student_id (student_id=student_average.student_id)  (cost=2.38 rows=9.52) (actual time=0.00306..0.00556 rows=9.52 loops=5250)
+
+
+PASS final R3 matches 10000 independently expected rows at 50,000 applications.
+Each student average is now computed once in a grouped derived relation. No new base column or index was needed. Original SQL remains in the previous Git revision.

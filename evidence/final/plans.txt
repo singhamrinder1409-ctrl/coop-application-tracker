@@ -1,0 +1,536 @@
+SIZE 1000 | STATE baseline | QUERY interviews_exists
+EXPLAIN
+1	SIMPLE	<subquery2>	NULL	ALL	NULL	NULL	NULL	NULL	NULL	100.00	Using temporary; Using filesort
+1	SIMPLE	a	NULL	eq_ref	PRIMARY	PRIMARY	4	<subquery2>.application_id	1	100.00	Using index
+2	MATERIALIZED	i	NULL	ALL	application_id	NULL	NULL	NULL	800	11.11	Using where
+EXPLAIN ANALYZE (warmup)
+-> Sort: a.application_id  (actual time=0.186..0.187 rows=45 loops=1)
+    -> Stream results  (cost=103 rows=88.9) (actual time=0.137..0.179 rows=45 loops=1)
+        -> Nested loop inner join  (cost=103 rows=88.9) (actual time=0.136..0.176 rows=45 loops=1)
+            -> Table scan on <subquery2>  (cost=89.9..93.5 rows=88.9) (actual time=0.132..0.134 rows=45 loops=1)
+                -> Materialize with deduplication  (cost=89.9..89.9 rows=88.9) (actual time=0.131..0.131 rows=45 loops=1)
+                    -> Filter: ((i.scheduled_at >= TIMESTAMP'2026-11-10 00:00:00') and (i.scheduled_at < TIMESTAMP'2026-11-12 00:00:00'))  (cost=81 rows=88.9) (actual time=0.0271..0.125 rows=57 loops=1)
+                        -> Table scan on i  (cost=81 rows=800) (actual time=0.0255..0.0976 rows=800 loops=1)
+            -> Single-row covering index lookup on a using PRIMARY (application_id=`<subquery2>`.application_id)  (cost=0.35 rows=1) (actual time=836e-6..854e-6 rows=1 loops=45)
+
+SIZE 1000 | STATE baseline | QUERY interviews_join
+EXPLAIN
+1	SIMPLE	i	NULL	ALL	application_id	NULL	NULL	NULL	800	11.11	Using where; Using temporary; Using filesort
+1	SIMPLE	a	NULL	eq_ref	PRIMARY,student_id,posting_id,status_id	PRIMARY	4	coop_final_0b4cc8bfce_1000.i.application_id	1	100.00	Using index
+EXPLAIN ANALYZE (warmup)
+-> Sort: a.application_id  (actual time=0.197..0.198 rows=45 loops=1)
+    -> Table scan on <temporary>  (cost=121..125 rows=88.9) (actual time=0.189..0.191 rows=45 loops=1)
+        -> Temporary table with deduplication  (cost=121..121 rows=88.9) (actual time=0.189..0.189 rows=45 loops=1)
+            -> Nested loop inner join  (cost=112 rows=88.9) (actual time=0.0326..0.177 rows=57 loops=1)
+                -> Filter: ((i.scheduled_at >= TIMESTAMP'2026-11-10 00:00:00') and (i.scheduled_at < TIMESTAMP'2026-11-12 00:00:00'))  (cost=81 rows=88.9) (actual time=0.0275..0.13 rows=57 loops=1)
+                    -> Table scan on i  (cost=81 rows=800) (actual time=0.0259..0.101 rows=800 loops=1)
+                -> Single-row covering index lookup on a using PRIMARY (application_id=i.application_id)  (cost=0.251 rows=1) (actual time=716e-6..733e-6 rows=1 loops=57)
+
+SIZE 1000 | STATE baseline | QUERY workload_correlated
+EXPLAIN
+1	PRIMARY	s	NULL	index	NULL	PRIMARY	4	NULL	107	100.00	Using index
+2	DEPENDENT SUBQUERY	a	NULL	ref	student_id	student_id	4	coop_final_0b4cc8bfce_1000.s.student_id	9	100.00	Using index
+EXPLAIN ANALYZE (warmup)
+-> Covering index scan on s using PRIMARY  (cost=11 rows=107) (actual time=0.0161..0.0205 rows=107 loops=1)
+-> Select #2 (subquery in projection; dependent)
+    -> Aggregate: count(0)  (cost=2.16 rows=1) (actual time=0.00172..0.00174 rows=1 loops=107)
+        -> Covering index lookup on a using student_id (student_id=s.student_id)  (cost=1.21 rows=9.52) (actual time=778e-6..0.00146 rows=9.35 loops=107)
+
+SIZE 1000 | STATE baseline | QUERY workload_grouped
+EXPLAIN
+1	PRIMARY	s	NULL	index	NULL	PRIMARY	4	NULL	107	100.00	Using index
+1	PRIMARY	<derived2>	NULL	ref	<auto_key0>	<auto_key0>	4	coop_final_0b4cc8bfce_1000.s.student_id	10	100.00	NULL
+2	DERIVED	Application	NULL	index	student_id	student_id	8	NULL	1000	100.00	Using index
+EXPLAIN ANALYZE (warmup)
+-> Nested loop left join  (cost=1402 rows=11235) (actual time=0.153..0.199 rows=107 loops=1)
+    -> Covering index scan on s using PRIMARY  (cost=11 rows=107) (actual time=0.0159..0.0206 rows=107 loops=1)
+    -> Index lookup on c using <auto_key0> (student_id=s.student_id)  (cost=214..217 rows=10) (actual time=0.00149..0.00157 rows=0.981 loops=107)
+        -> Materialize  (cost=214..214 rows=105) (actual time=0.135..0.135 rows=105 loops=1)
+            -> Group aggregate: count(0)  (cost=204 rows=105) (actual time=0.0306..0.111 rows=105 loops=1)
+                -> Covering index scan on Application using student_id  (cost=104 rows=1000) (actual time=0.0231..0.0877 rows=1000 loops=1)
+
+SIZE 1000 | STATE baseline | QUERY date_priority
+EXPLAIN
+1	SIMPLE	Application	NULL	ALL	NULL	NULL	NULL	NULL	1000	3.70	Using where; Using filesort
+EXPLAIN ANALYZE (warmup)
+-> Limit: 20 row(s)  (cost=104 rows=20) (actual time=0.187..0.188 rows=20 loops=1)
+    -> Sort: application.date_applied, application.application_id, limit input to 20 row(s) per chunk  (cost=104 rows=1000) (actual time=0.187..0.188 rows=20 loops=1)
+        -> Filter: ((application.date_applied >= DATE'2026-10-10') and (application.date_applied < DATE'2026-10-20') and (application.priority <= 2))  (cost=104 rows=1000) (actual time=0.0217..0.172 rows=129 loops=1)
+            -> Table scan on Application  (cost=104 rows=1000) (actual time=0.019..0.126 rows=1000 loops=1)
+
+SIZE 1000 | STATE interview_time | QUERY interviews_exists
+EXPLAIN
+1	SIMPLE	<subquery2>	NULL	ALL	NULL	NULL	NULL	NULL	NULL	100.00	Using temporary; Using filesort
+1	SIMPLE	a	NULL	eq_ref	PRIMARY	PRIMARY	4	<subquery2>.application_id	1	100.00	Using index
+2	MATERIALIZED	i	NULL	range	application_id,idx_final_interview_time	idx_final_interview_time	5	NULL	57	100.00	Using where; Using index
+EXPLAIN ANALYZE (warmup)
+-> Sort: a.application_id  (actual time=0.0824..0.0831 rows=45 loops=1)
+    -> Stream results  (cost=26.5 rows=57) (actual time=0.0311..0.0743 rows=45 loops=1)
+        -> Nested loop inner join  (cost=26.5 rows=57) (actual time=0.03..0.0712 rows=45 loops=1)
+            -> Table scan on <subquery2>  (cost=17.4..20.6 rows=57) (actual time=0.0249..0.027 rows=45 loops=1)
+                -> Materialize with deduplication  (cost=17.4..17.4 rows=57) (actual time=0.0243..0.0243 rows=45 loops=1)
+                    -> Filter: ((i.scheduled_at >= TIMESTAMP'2026-11-10 00:00:00') and (i.scheduled_at < TIMESTAMP'2026-11-12 00:00:00'))  (cost=11.7 rows=57) (actual time=0.0123..0.018 rows=57 loops=1)
+                        -> Covering index range scan on i using idx_final_interview_time over ('2026-11-10 00:00:00' <= scheduled_at < '2026-11-12 00:00:00')  (cost=11.7 rows=57) (actual time=0.0115..0.0144 rows=57 loops=1)
+            -> Single-row covering index lookup on a using PRIMARY (application_id=`<subquery2>`.application_id)  (cost=0.35 rows=1) (actual time=882e-6..897e-6 rows=1 loops=45)
+
+SIZE 1000 | STATE interview_time | QUERY interviews_join
+EXPLAIN
+1	SIMPLE	i	NULL	range	application_id,idx_final_interview_time	idx_final_interview_time	5	NULL	57	100.00	Using where; Using index; Using temporary; Using filesort
+1	SIMPLE	a	NULL	eq_ref	PRIMARY,student_id,posting_id,status_id	PRIMARY	4	coop_final_0b4cc8bfce_1000.i.application_id	1	100.00	Using index
+EXPLAIN ANALYZE (warmup)
+-> Sort: a.application_id  (actual time=0.0937..0.0945 rows=45 loops=1)
+    -> Table scan on <temporary>  (cost=37.4..40.5 rows=57) (actual time=0.084..0.0863 rows=45 loops=1)
+        -> Temporary table with deduplication  (cost=37.3..37.3 rows=57) (actual time=0.0837..0.0837 rows=45 loops=1)
+            -> Nested loop inner join  (cost=31.6 rows=57) (actual time=0.0188..0.0733 rows=57 loops=1)
+                -> Filter: ((i.scheduled_at >= TIMESTAMP'2026-11-10 00:00:00') and (i.scheduled_at < TIMESTAMP'2026-11-12 00:00:00'))  (cost=11.7 rows=57) (actual time=0.0135..0.0202 rows=57 loops=1)
+                    -> Covering index range scan on i using idx_final_interview_time over ('2026-11-10 00:00:00' <= scheduled_at < '2026-11-12 00:00:00')  (cost=11.7 rows=57) (actual time=0.0124..0.0156 rows=57 loops=1)
+                -> Single-row covering index lookup on a using PRIMARY (application_id=i.application_id)  (cost=0.252 rows=1) (actual time=825e-6..838e-6 rows=1 loops=57)
+
+SIZE 1000 | STATE interview_time | QUERY workload_correlated
+EXPLAIN
+1	PRIMARY	s	NULL	index	NULL	PRIMARY	4	NULL	107	100.00	Using index
+2	DEPENDENT SUBQUERY	a	NULL	ref	student_id	student_id	4	coop_final_0b4cc8bfce_1000.s.student_id	9	100.00	Using index
+EXPLAIN ANALYZE (warmup)
+-> Covering index scan on s using PRIMARY  (cost=11 rows=107) (actual time=0.0148..0.0192 rows=107 loops=1)
+-> Select #2 (subquery in projection; dependent)
+    -> Aggregate: count(0)  (cost=2.16 rows=1) (actual time=0.00171..0.00173 rows=1 loops=107)
+        -> Covering index lookup on a using student_id (student_id=s.student_id)  (cost=1.21 rows=9.52) (actual time=770e-6..0.00145 rows=9.35 loops=107)
+
+SIZE 1000 | STATE interview_time | QUERY workload_grouped
+EXPLAIN
+1	PRIMARY	s	NULL	index	NULL	PRIMARY	4	NULL	107	100.00	Using index
+1	PRIMARY	<derived2>	NULL	ref	<auto_key0>	<auto_key0>	4	coop_final_0b4cc8bfce_1000.s.student_id	10	100.00	NULL
+2	DERIVED	Application	NULL	index	student_id	student_id	8	NULL	1000	100.00	Using index
+EXPLAIN ANALYZE (warmup)
+-> Nested loop left join  (cost=1402 rows=11235) (actual time=0.152..0.198 rows=107 loops=1)
+    -> Covering index scan on s using PRIMARY  (cost=11 rows=107) (actual time=0.0156..0.0206 rows=107 loops=1)
+    -> Index lookup on c using <auto_key0> (student_id=s.student_id)  (cost=214..217 rows=10) (actual time=0.00149..0.00156 rows=0.981 loops=107)
+        -> Materialize  (cost=214..214 rows=105) (actual time=0.135..0.135 rows=105 loops=1)
+            -> Group aggregate: count(0)  (cost=204 rows=105) (actual time=0.0303..0.111 rows=105 loops=1)
+                -> Covering index scan on Application using student_id  (cost=104 rows=1000) (actual time=0.0232..0.087 rows=1000 loops=1)
+
+SIZE 1000 | STATE interview_time | QUERY date_priority
+EXPLAIN
+1	SIMPLE	Application	NULL	ALL	NULL	NULL	NULL	NULL	1000	3.70	Using where; Using filesort
+EXPLAIN ANALYZE (warmup)
+-> Limit: 20 row(s)  (cost=104 rows=20) (actual time=0.185..0.186 rows=20 loops=1)
+    -> Sort: application.date_applied, application.application_id, limit input to 20 row(s) per chunk  (cost=104 rows=1000) (actual time=0.184..0.185 rows=20 loops=1)
+        -> Filter: ((application.date_applied >= DATE'2026-10-10') and (application.date_applied < DATE'2026-10-20') and (application.priority <= 2))  (cost=104 rows=1000) (actual time=0.0203..0.17 rows=129 loops=1)
+            -> Table scan on Application  (cost=104 rows=1000) (actual time=0.0184..0.125 rows=1000 loops=1)
+
+SIZE 1000 | STATE application_date | QUERY interviews_exists
+EXPLAIN
+1	SIMPLE	<subquery2>	NULL	ALL	NULL	NULL	NULL	NULL	NULL	100.00	Using temporary; Using filesort
+1	SIMPLE	a	NULL	eq_ref	PRIMARY	PRIMARY	4	<subquery2>.application_id	1	100.00	Using index
+2	MATERIALIZED	i	NULL	ALL	application_id	NULL	NULL	NULL	800	11.11	Using where
+EXPLAIN ANALYZE (warmup)
+-> Sort: a.application_id  (actual time=0.188..0.189 rows=45 loops=1)
+    -> Stream results  (cost=103 rows=88.9) (actual time=0.139..0.181 rows=45 loops=1)
+        -> Nested loop inner join  (cost=103 rows=88.9) (actual time=0.138..0.179 rows=45 loops=1)
+            -> Table scan on <subquery2>  (cost=89.9..93.5 rows=88.9) (actual time=0.133..0.135 rows=45 loops=1)
+                -> Materialize with deduplication  (cost=89.9..89.9 rows=88.9) (actual time=0.133..0.133 rows=45 loops=1)
+                    -> Filter: ((i.scheduled_at >= TIMESTAMP'2026-11-10 00:00:00') and (i.scheduled_at < TIMESTAMP'2026-11-12 00:00:00'))  (cost=81 rows=88.9) (actual time=0.0282..0.126 rows=57 loops=1)
+                        -> Table scan on i  (cost=81 rows=800) (actual time=0.0268..0.0987 rows=800 loops=1)
+            -> Single-row covering index lookup on a using PRIMARY (application_id=`<subquery2>`.application_id)  (cost=0.35 rows=1) (actual time=852e-6..871e-6 rows=1 loops=45)
+
+SIZE 1000 | STATE application_date | QUERY interviews_join
+EXPLAIN
+1	SIMPLE	i	NULL	ALL	application_id	NULL	NULL	NULL	800	11.11	Using where; Using temporary; Using filesort
+1	SIMPLE	a	NULL	eq_ref	PRIMARY,student_id,posting_id,status_id,idx_final_application_date	PRIMARY	4	coop_final_0b4cc8bfce_1000.i.application_id	1	100.00	Using index
+EXPLAIN ANALYZE (warmup)
+-> Sort: a.application_id  (actual time=0.199..0.199 rows=45 loops=1)
+    -> Table scan on <temporary>  (cost=121..125 rows=88.9) (actual time=0.19..0.192 rows=45 loops=1)
+        -> Temporary table with deduplication  (cost=121..121 rows=88.9) (actual time=0.19..0.19 rows=45 loops=1)
+            -> Nested loop inner join  (cost=112 rows=88.9) (actual time=0.0353..0.18 rows=57 loops=1)
+                -> Filter: ((i.scheduled_at >= TIMESTAMP'2026-11-10 00:00:00') and (i.scheduled_at < TIMESTAMP'2026-11-12 00:00:00'))  (cost=81 rows=88.9) (actual time=0.0301..0.132 rows=57 loops=1)
+                    -> Table scan on i  (cost=81 rows=800) (actual time=0.0285..0.103 rows=800 loops=1)
+                -> Single-row covering index lookup on a using PRIMARY (application_id=i.application_id)  (cost=0.251 rows=1) (actual time=733e-6..752e-6 rows=1 loops=57)
+
+SIZE 1000 | STATE application_date | QUERY workload_correlated
+EXPLAIN
+1	PRIMARY	s	NULL	index	NULL	PRIMARY	4	NULL	107	100.00	Using index
+2	DEPENDENT SUBQUERY	a	NULL	ref	student_id	student_id	4	coop_final_0b4cc8bfce_1000.s.student_id	9	100.00	Using index
+EXPLAIN ANALYZE (warmup)
+-> Covering index scan on s using PRIMARY  (cost=11 rows=107) (actual time=0.0155..0.0203 rows=107 loops=1)
+-> Select #2 (subquery in projection; dependent)
+    -> Aggregate: count(0)  (cost=2.16 rows=1) (actual time=0.00173..0.00175 rows=1 loops=107)
+        -> Covering index lookup on a using student_id (student_id=s.student_id)  (cost=1.21 rows=9.52) (actual time=789e-6..0.00146 rows=9.35 loops=107)
+
+SIZE 1000 | STATE application_date | QUERY workload_grouped
+EXPLAIN
+1	PRIMARY	s	NULL	index	NULL	PRIMARY	4	NULL	107	100.00	Using index
+1	PRIMARY	<derived2>	NULL	ref	<auto_key0>	<auto_key0>	4	coop_final_0b4cc8bfce_1000.s.student_id	10	100.00	NULL
+2	DERIVED	Application	NULL	index	student_id	student_id	8	NULL	1000	100.00	Using index
+EXPLAIN ANALYZE (warmup)
+-> Nested loop left join  (cost=1402 rows=11235) (actual time=0.155..0.199 rows=107 loops=1)
+    -> Covering index scan on s using PRIMARY  (cost=11 rows=107) (actual time=0.016..0.0208 rows=107 loops=1)
+    -> Index lookup on c using <auto_key0> (student_id=s.student_id)  (cost=214..217 rows=10) (actual time=0.00151..0.00158 rows=0.981 loops=107)
+        -> Materialize  (cost=214..214 rows=105) (actual time=0.137..0.137 rows=105 loops=1)
+            -> Group aggregate: count(0)  (cost=204 rows=105) (actual time=0.0306..0.111 rows=105 loops=1)
+                -> Covering index scan on Application using student_id  (cost=104 rows=1000) (actual time=0.023..0.0874 rows=1000 loops=1)
+
+SIZE 1000 | STATE application_date | QUERY date_priority
+EXPLAIN
+1	SIMPLE	Application	NULL	range	idx_final_application_date	idx_final_application_date	4	NULL	324	33.33	Using where; Using index
+EXPLAIN ANALYZE (warmup)
+-> Limit: 20 row(s)  (cost=65.8 rows=20) (actual time=0.0139..0.0224 rows=20 loops=1)
+    -> Filter: ((application.date_applied >= DATE'2026-10-10') and (application.date_applied < DATE'2026-10-20') and (application.priority <= 2))  (cost=65.8 rows=108) (actual time=0.0136..0.0215 rows=20 loops=1)
+        -> Covering index range scan on Application using idx_final_application_date over ('2026-10-10' <= date_applied < '2026-10-20')  (cost=65.8 rows=324) (actual time=0.0119..0.0176 rows=49 loops=1)
+
+SIZE 10000 | STATE baseline | QUERY interviews_exists
+EXPLAIN
+1	SIMPLE	<subquery2>	NULL	ALL	NULL	NULL	NULL	NULL	NULL	100.00	Using temporary; Using filesort
+1	SIMPLE	a	NULL	eq_ref	PRIMARY	PRIMARY	4	<subquery2>.application_id	1	100.00	Using index
+2	MATERIALIZED	i	NULL	ALL	application_id	NULL	NULL	NULL	7964	11.11	Using where
+EXPLAIN ANALYZE (warmup)
+-> Sort: a.application_id  (actual time=1.69..1.7 rows=452 loops=1)
+    -> Stream results  (cost=993 rows=885) (actual time=1.23..1.67 rows=452 loops=1)
+        -> Nested loop inner join  (cost=993 rows=885) (actual time=1.23..1.65 rows=452 loops=1)
+            -> Table scan on <subquery2>  (cost=890..904 rows=885) (actual time=1.23..1.25 rows=452 loops=1)
+                -> Materialize with deduplication  (cost=890..890 rows=885) (actual time=1.23..1.23 rows=452 loops=1)
+                    -> Filter: ((i.scheduled_at >= TIMESTAMP'2026-11-10 00:00:00') and (i.scheduled_at < TIMESTAMP'2026-11-12 00:00:00'))  (cost=802 rows=885) (actual time=0.0699..1.18 rows=571 loops=1)
+                        -> Table scan on i  (cost=802 rows=7964) (actual time=0.0683..0.91 rows=8000 loops=1)
+            -> Single-row covering index lookup on a using PRIMARY (application_id=`<subquery2>`.application_id)  (cost=0.35 rows=1) (actual time=795e-6..812e-6 rows=1 loops=452)
+
+SIZE 10000 | STATE baseline | QUERY interviews_join
+EXPLAIN
+1	SIMPLE	i	NULL	ALL	application_id	NULL	NULL	NULL	7964	11.11	Using where; Using temporary; Using filesort
+1	SIMPLE	a	NULL	eq_ref	PRIMARY,student_id,posting_id,status_id	PRIMARY	4	coop_final_d6d08cde97_10000.i.application_id	1	100.00	Using index
+EXPLAIN ANALYZE (warmup)
+-> Sort: a.application_id  (actual time=1.77..1.78 rows=452 loops=1)
+    -> Table scan on <temporary>  (cost=1200..1214 rows=885) (actual time=1.73..1.75 rows=452 loops=1)
+        -> Temporary table with deduplication  (cost=1200..1200 rows=885) (actual time=1.73..1.73 rows=452 loops=1)
+            -> Nested loop inner join  (cost=1112 rows=885) (actual time=0.0741..1.68 rows=571 loops=1)
+                -> Filter: ((i.scheduled_at >= TIMESTAMP'2026-11-10 00:00:00') and (i.scheduled_at < TIMESTAMP'2026-11-12 00:00:00'))  (cost=802 rows=885) (actual time=0.0687..1.23 rows=571 loops=1)
+                    -> Table scan on i  (cost=802 rows=7964) (actual time=0.067..0.935 rows=8000 loops=1)
+                -> Single-row covering index lookup on a using PRIMARY (application_id=i.application_id)  (cost=0.25 rows=1) (actual time=694e-6..710e-6 rows=1 loops=571)
+
+SIZE 10000 | STATE baseline | QUERY workload_correlated
+EXPLAIN
+1	PRIMARY	s	NULL	index	NULL	PRIMARY	4	NULL	1052	100.00	Using index
+2	DEPENDENT SUBQUERY	a	NULL	ref	student_id	student_id	4	coop_final_d6d08cde97_10000.s.student_id	9	100.00	Using index
+EXPLAIN ANALYZE (warmup)
+-> Covering index scan on s using PRIMARY  (cost=107 rows=1052) (actual time=0.0518..0.105 rows=1052 loops=1)
+-> Select #2 (subquery in projection; dependent)
+    -> Aggregate: count(0)  (cost=2.15 rows=1) (actual time=0.00173..0.00174 rows=1 loops=1052)
+        -> Covering index lookup on a using student_id (student_id=s.student_id)  (cost=1.2 rows=9.48) (actual time=792e-6..0.00147 rows=9.51 loops=1052)
+
+SIZE 10000 | STATE baseline | QUERY workload_grouped
+EXPLAIN
+1	PRIMARY	s	NULL	index	NULL	PRIMARY	4	NULL	1052	100.00	Using index
+1	PRIMARY	<derived2>	NULL	ref	<auto_key0>	<auto_key0>	4	coop_final_d6d08cde97_10000.s.student_id	10	100.00	NULL
+2	DERIVED	Application	NULL	index	student_id	student_id	8	NULL	9954	100.00	Using index
+EXPLAIN ANALYZE (warmup)
+-> Nested loop left join  (cost=113198 rows=1.1e+6) (actual time=1.37..1.86 rows=1052 loops=1)
+    -> Covering index scan on s using PRIMARY  (cost=107 rows=1052) (actual time=0.0499..0.106 rows=1052 loops=1)
+    -> Index lookup on c using <auto_key0> (student_id=s.student_id)  (cost=2136..2139 rows=10) (actual time=0.00152..0.00158 rows=0.998 loops=1052)
+        -> Materialize  (cost=2136..2136 rows=1050) (actual time=1.32..1.32 rows=1050 loops=1)
+            -> Group aggregate: count(0)  (cost=2031 rows=1050) (actual time=0.0555..1.06 rows=1050 loops=1)
+                -> Covering index scan on Application using student_id  (cost=1036 rows=9954) (actual time=0.0481..0.844 rows=10000 loops=1)
+
+SIZE 10000 | STATE baseline | QUERY date_priority
+EXPLAIN
+1	SIMPLE	Application	NULL	ALL	NULL	NULL	NULL	NULL	9954	3.70	Using where; Using filesort
+EXPLAIN ANALYZE (warmup)
+-> Limit: 20 row(s)  (cost=1036 rows=20) (actual time=1.66..1.66 rows=20 loops=1)
+    -> Sort: application.date_applied, application.application_id, limit input to 20 row(s) per chunk  (cost=1036 rows=9954) (actual time=1.66..1.66 rows=20 loops=1)
+        -> Filter: ((application.date_applied >= DATE'2026-10-10') and (application.date_applied < DATE'2026-10-20') and (application.priority <= 2))  (cost=1036 rows=9954) (actual time=0.0443..1.58 rows=1285 loops=1)
+            -> Table scan on Application  (cost=1036 rows=9954) (actual time=0.0419..1.15 rows=10000 loops=1)
+
+SIZE 10000 | STATE interview_time | QUERY interviews_exists
+EXPLAIN
+1	SIMPLE	<subquery2>	NULL	ALL	NULL	NULL	NULL	NULL	NULL	100.00	Using temporary; Using filesort
+1	SIMPLE	a	NULL	eq_ref	PRIMARY	PRIMARY	4	<subquery2>.application_id	1	100.00	Using index
+2	MATERIALIZED	i	NULL	range	application_id,idx_final_interview_time	idx_final_interview_time	5	NULL	571	100.00	Using where; Using index
+EXPLAIN ANALYZE (warmup)
+-> Sort: a.application_id  (actual time=0.649..0.657 rows=452 loops=1)
+    -> Stream results  (cost=240 rows=571) (actual time=0.147..0.616 rows=452 loops=1)
+        -> Nested loop inner join  (cost=240 rows=571) (actual time=0.146..0.598 rows=452 loops=1)
+            -> Table scan on <subquery2>  (cost=173..183 rows=571) (actual time=0.142..0.165 rows=452 loops=1)
+                -> Materialize with deduplication  (cost=173..173 rows=571) (actual time=0.142..0.142 rows=452 loops=1)
+                    -> Filter: ((i.scheduled_at >= TIMESTAMP'2026-11-10 00:00:00') and (i.scheduled_at < TIMESTAMP'2026-11-12 00:00:00'))  (cost=116 rows=571) (actual time=0.0238..0.102 rows=571 loops=1)
+                        -> Covering index range scan on i using idx_final_interview_time over ('2026-11-10 00:00:00' <= scheduled_at < '2026-11-12 00:00:00')  (cost=116 rows=571) (actual time=0.023..0.0726 rows=571 loops=1)
+            -> Single-row covering index lookup on a using PRIMARY (application_id=`<subquery2>`.application_id)  (cost=0.35 rows=1) (actual time=858e-6..875e-6 rows=1 loops=452)
+
+SIZE 10000 | STATE interview_time | QUERY interviews_join
+EXPLAIN
+1	SIMPLE	i	NULL	range	application_id,idx_final_interview_time	idx_final_interview_time	5	NULL	571	100.00	Using where; Using index; Using temporary; Using filesort
+1	SIMPLE	a	NULL	eq_ref	PRIMARY,student_id,posting_id,status_id	PRIMARY	4	coop_final_d6d08cde97_10000.i.application_id	1	100.00	Using index
+EXPLAIN ANALYZE (warmup)
+-> Sort: a.application_id  (actual time=0.704..0.712 rows=452 loops=1)
+    -> Table scan on <temporary>  (cost=373..383 rows=571) (actual time=0.65..0.672 rows=452 loops=1)
+        -> Temporary table with deduplication  (cost=373..373 rows=571) (actual time=0.65..0.65 rows=452 loops=1)
+            -> Nested loop inner join  (cost=316 rows=571) (actual time=0.03..0.604 rows=571 loops=1)
+                -> Filter: ((i.scheduled_at >= TIMESTAMP'2026-11-10 00:00:00') and (i.scheduled_at < TIMESTAMP'2026-11-12 00:00:00'))  (cost=116 rows=571) (actual time=0.0256..0.112 rows=571 loops=1)
+                    -> Covering index range scan on i using idx_final_interview_time over ('2026-11-10 00:00:00' <= scheduled_at < '2026-11-12 00:00:00')  (cost=116 rows=571) (actual time=0.0248..0.0781 rows=571 loops=1)
+                -> Single-row covering index lookup on a using PRIMARY (application_id=i.application_id)  (cost=0.25 rows=1) (actual time=763e-6..780e-6 rows=1 loops=571)
+
+SIZE 10000 | STATE interview_time | QUERY workload_correlated
+EXPLAIN
+1	PRIMARY	s	NULL	index	NULL	PRIMARY	4	NULL	1052	100.00	Using index
+2	DEPENDENT SUBQUERY	a	NULL	ref	student_id	student_id	4	coop_final_d6d08cde97_10000.s.student_id	9	100.00	Using index
+EXPLAIN ANALYZE (warmup)
+-> Covering index scan on s using PRIMARY  (cost=107 rows=1052) (actual time=0.05..0.103 rows=1052 loops=1)
+-> Select #2 (subquery in projection; dependent)
+    -> Aggregate: count(0)  (cost=2.15 rows=1) (actual time=0.00174..0.00176 rows=1 loops=1052)
+        -> Covering index lookup on a using student_id (student_id=s.student_id)  (cost=1.2 rows=9.48) (actual time=788e-6..0.00146 rows=9.51 loops=1052)
+
+SIZE 10000 | STATE interview_time | QUERY workload_grouped
+EXPLAIN
+1	PRIMARY	s	NULL	index	NULL	PRIMARY	4	NULL	1052	100.00	Using index
+1	PRIMARY	<derived2>	NULL	ref	<auto_key0>	<auto_key0>	4	coop_final_d6d08cde97_10000.s.student_id	10	100.00	NULL
+2	DERIVED	Application	NULL	index	student_id	student_id	8	NULL	9954	100.00	Using index
+EXPLAIN ANALYZE (warmup)
+-> Nested loop left join  (cost=113198 rows=1.1e+6) (actual time=1.38..1.86 rows=1052 loops=1)
+    -> Covering index scan on s using PRIMARY  (cost=107 rows=1052) (actual time=0.0516..0.107 rows=1052 loops=1)
+    -> Index lookup on c using <auto_key0> (student_id=s.student_id)  (cost=2136..2139 rows=10) (actual time=0.00152..0.00158 rows=0.998 loops=1052)
+        -> Materialize  (cost=2136..2136 rows=1050) (actual time=1.32..1.32 rows=1050 loops=1)
+            -> Group aggregate: count(0)  (cost=2031 rows=1050) (actual time=0.0551..1.06 rows=1050 loops=1)
+                -> Covering index scan on Application using student_id  (cost=1036 rows=9954) (actual time=0.0478..0.843 rows=10000 loops=1)
+
+SIZE 10000 | STATE interview_time | QUERY date_priority
+EXPLAIN
+1	SIMPLE	Application	NULL	ALL	NULL	NULL	NULL	NULL	9954	3.70	Using where; Using filesort
+EXPLAIN ANALYZE (warmup)
+-> Limit: 20 row(s)  (cost=1036 rows=20) (actual time=1.68..1.69 rows=20 loops=1)
+    -> Sort: application.date_applied, application.application_id, limit input to 20 row(s) per chunk  (cost=1036 rows=9954) (actual time=1.68..1.68 rows=20 loops=1)
+        -> Filter: ((application.date_applied >= DATE'2026-10-10') and (application.date_applied < DATE'2026-10-20') and (application.priority <= 2))  (cost=1036 rows=9954) (actual time=0.0423..1.6 rows=1285 loops=1)
+            -> Table scan on Application  (cost=1036 rows=9954) (actual time=0.0401..1.16 rows=10000 loops=1)
+
+SIZE 10000 | STATE application_date | QUERY interviews_exists
+EXPLAIN
+1	SIMPLE	<subquery2>	NULL	ALL	NULL	NULL	NULL	NULL	NULL	100.00	Using temporary; Using filesort
+1	SIMPLE	a	NULL	eq_ref	PRIMARY	PRIMARY	4	<subquery2>.application_id	1	100.00	Using index
+2	MATERIALIZED	i	NULL	ALL	application_id	NULL	NULL	NULL	7964	11.11	Using where
+EXPLAIN ANALYZE (warmup)
+-> Sort: a.application_id  (actual time=1.65..1.66 rows=452 loops=1)
+    -> Stream results  (cost=993 rows=885) (actual time=1.18..1.63 rows=452 loops=1)
+        -> Nested loop inner join  (cost=993 rows=885) (actual time=1.18..1.61 rows=452 loops=1)
+            -> Table scan on <subquery2>  (cost=890..904 rows=885) (actual time=1.17..1.19 rows=452 loops=1)
+                -> Materialize with deduplication  (cost=890..890 rows=885) (actual time=1.17..1.17 rows=452 loops=1)
+                    -> Filter: ((i.scheduled_at >= TIMESTAMP'2026-11-10 00:00:00') and (i.scheduled_at < TIMESTAMP'2026-11-12 00:00:00'))  (cost=802 rows=885) (actual time=0.0677..1.13 rows=571 loops=1)
+                        -> Table scan on i  (cost=802 rows=7964) (actual time=0.066..0.861 rows=8000 loops=1)
+            -> Single-row covering index lookup on a using PRIMARY (application_id=`<subquery2>`.application_id)  (cost=0.35 rows=1) (actual time=815e-6..832e-6 rows=1 loops=452)
+
+SIZE 10000 | STATE application_date | QUERY interviews_join
+EXPLAIN
+1	SIMPLE	i	NULL	ALL	application_id	NULL	NULL	NULL	7964	11.11	Using where; Using temporary; Using filesort
+1	SIMPLE	a	NULL	eq_ref	PRIMARY,student_id,posting_id,status_id,idx_final_application_date	PRIMARY	4	coop_final_d6d08cde97_10000.i.application_id	1	100.00	Using index
+EXPLAIN ANALYZE (warmup)
+-> Sort: a.application_id  (actual time=1.71..1.72 rows=452 loops=1)
+    -> Table scan on <temporary>  (cost=1200..1214 rows=885) (actual time=1.67..1.69 rows=452 loops=1)
+        -> Temporary table with deduplication  (cost=1200..1200 rows=885) (actual time=1.67..1.67 rows=452 loops=1)
+            -> Nested loop inner join  (cost=1112 rows=885) (actual time=0.0724..1.63 rows=571 loops=1)
+                -> Filter: ((i.scheduled_at >= TIMESTAMP'2026-11-10 00:00:00') and (i.scheduled_at < TIMESTAMP'2026-11-12 00:00:00'))  (cost=802 rows=885) (actual time=0.0674..1.2 rows=571 loops=1)
+                    -> Table scan on i  (cost=802 rows=7964) (actual time=0.0658..0.904 rows=8000 loops=1)
+                -> Single-row covering index lookup on a using PRIMARY (application_id=i.application_id)  (cost=0.25 rows=1) (actual time=656e-6..674e-6 rows=1 loops=571)
+
+SIZE 10000 | STATE application_date | QUERY workload_correlated
+EXPLAIN
+1	PRIMARY	s	NULL	index	NULL	PRIMARY	4	NULL	1052	100.00	Using index
+2	DEPENDENT SUBQUERY	a	NULL	ref	student_id	student_id	4	coop_final_d6d08cde97_10000.s.student_id	9	100.00	Using index
+EXPLAIN ANALYZE (warmup)
+-> Covering index scan on s using PRIMARY  (cost=107 rows=1052) (actual time=0.0514..0.105 rows=1052 loops=1)
+-> Select #2 (subquery in projection; dependent)
+    -> Aggregate: count(0)  (cost=2.15 rows=1) (actual time=0.00174..0.00175 rows=1 loops=1052)
+        -> Covering index lookup on a using student_id (student_id=s.student_id)  (cost=1.2 rows=9.48) (actual time=797e-6..0.00148 rows=9.51 loops=1052)
+
+SIZE 10000 | STATE application_date | QUERY workload_grouped
+EXPLAIN
+1	PRIMARY	s	NULL	index	NULL	PRIMARY	4	NULL	1052	100.00	Using index
+1	PRIMARY	<derived2>	NULL	ref	<auto_key0>	<auto_key0>	4	coop_final_d6d08cde97_10000.s.student_id	10	100.00	NULL
+2	DERIVED	Application	NULL	index	student_id	student_id	8	NULL	9954	100.00	Using index
+EXPLAIN ANALYZE (warmup)
+-> Nested loop left join  (cost=113198 rows=1.1e+6) (actual time=1.41..1.89 rows=1052 loops=1)
+    -> Covering index scan on s using PRIMARY  (cost=107 rows=1052) (actual time=0.0682..0.124 rows=1052 loops=1)
+    -> Index lookup on c using <auto_key0> (student_id=s.student_id)  (cost=2136..2139 rows=10) (actual time=0.00153..0.0016 rows=0.998 loops=1052)
+        -> Materialize  (cost=2136..2136 rows=1050) (actual time=1.34..1.34 rows=1050 loops=1)
+            -> Group aggregate: count(0)  (cost=2031 rows=1050) (actual time=0.0558..1.08 rows=1050 loops=1)
+                -> Covering index scan on Application using student_id  (cost=1036 rows=9954) (actual time=0.0485..0.856 rows=10000 loops=1)
+
+SIZE 10000 | STATE application_date | QUERY date_priority
+EXPLAIN
+1	SIMPLE	Application	NULL	range	idx_final_application_date	idx_final_application_date	4	NULL	3213	33.33	Using where; Using index
+EXPLAIN ANALYZE (warmup)
+-> Limit: 20 row(s)  (cost=649 rows=20) (actual time=0.0338..0.0392 rows=20 loops=1)
+    -> Filter: ((application.date_applied >= DATE'2026-10-10') and (application.date_applied < DATE'2026-10-20') and (application.priority <= 2))  (cost=649 rows=1071) (actual time=0.0335..0.0385 rows=20 loops=1)
+        -> Covering index range scan on Application using idx_final_application_date over ('2026-10-10' <= date_applied < '2026-10-20')  (cost=649 rows=3213) (actual time=0.0317..0.0343 rows=50 loops=1)
+
+SIZE 50000 | STATE baseline | QUERY interviews_exists
+EXPLAIN
+1	SIMPLE	<subquery2>	NULL	ALL	NULL	NULL	NULL	NULL	NULL	100.00	Using temporary; Using filesort
+1	SIMPLE	a	NULL	eq_ref	PRIMARY	PRIMARY	4	<subquery2>.application_id	1	100.00	Using index
+2	MATERIALIZED	i	NULL	ALL	application_id	NULL	NULL	NULL	39178	11.11	Using where
+EXPLAIN ANALYZE (warmup)
+-> Sort: a.application_id  (actual time=8.31..8.35 rows=2262 loops=1)
+    -> Stream results  (cost=4886 rows=4352) (actual time=5.94..8.2 rows=2262 loops=1)
+        -> Nested loop inner join  (cost=4886 rows=4352) (actual time=5.94..8.11 rows=2262 loops=1)
+            -> Table scan on <subquery2>  (cost=4393..4450 rows=4352) (actual time=5.93..6.04 rows=2262 loops=1)
+                -> Materialize with deduplication  (cost=4393..4393 rows=4352) (actual time=5.93..5.93 rows=2262 loops=1)
+                    -> Filter: ((i.scheduled_at >= TIMESTAMP'2026-11-10 00:00:00') and (i.scheduled_at < TIMESTAMP'2026-11-12 00:00:00'))  (cost=3958 rows=4352) (actual time=0.297..5.71 rows=2857 loops=1)
+                        -> Table scan on i  (cost=3958 rows=39178) (actual time=0.295..4.35 rows=39999 loops=1)
+            -> Single-row covering index lookup on a using PRIMARY (application_id=`<subquery2>`.application_id)  (cost=0.35 rows=1) (actual time=816e-6..833e-6 rows=1 loops=2262)
+
+SIZE 50000 | STATE baseline | QUERY interviews_join
+EXPLAIN
+1	SIMPLE	i	NULL	ALL	application_id	NULL	NULL	NULL	39178	11.11	Using where; Using temporary; Using filesort
+1	SIMPLE	a	NULL	eq_ref	PRIMARY,student_id,posting_id,status_id	PRIMARY	4	coop_final_a3e374d8af_50000.i.application_id	1	100.00	Using index
+EXPLAIN ANALYZE (warmup)
+-> Sort: a.application_id  (actual time=8.64..8.69 rows=2262 loops=1)
+    -> Table scan on <temporary>  (cost=5917..5973 rows=4352) (actual time=8.43..8.55 rows=2262 loops=1)
+        -> Temporary table with deduplication  (cost=5917..5917 rows=4352) (actual time=8.43..8.43 rows=2262 loops=1)
+            -> Nested loop inner join  (cost=5481 rows=4352) (actual time=0.285..8.2 rows=2857 loops=1)
+                -> Filter: ((i.scheduled_at >= TIMESTAMP'2026-11-10 00:00:00') and (i.scheduled_at < TIMESTAMP'2026-11-12 00:00:00'))  (cost=3958 rows=4352) (actual time=0.279..6.02 rows=2857 loops=1)
+                    -> Table scan on i  (cost=3958 rows=39178) (actual time=0.278..4.57 rows=39999 loops=1)
+                -> Single-row covering index lookup on a using PRIMARY (application_id=i.application_id)  (cost=0.25 rows=1) (actual time=661e-6..678e-6 rows=1 loops=2857)
+
+SIZE 50000 | STATE baseline | QUERY workload_correlated
+EXPLAIN
+1	PRIMARY	s	NULL	index	NULL	PRIMARY	4	NULL	5296	100.00	Using index
+2	DEPENDENT SUBQUERY	a	NULL	ref	student_id	student_id	4	coop_final_a3e374d8af_50000.s.student_id	9	100.00	Using index
+EXPLAIN ANALYZE (warmup)
+-> Covering index scan on s using PRIMARY  (cost=537 rows=5296) (actual time=0.0497..0.491 rows=5252 loops=1)
+-> Select #2 (subquery in projection; dependent)
+    -> Aggregate: count(0)  (cost=2.13 rows=1) (actual time=0.00179..0.00181 rows=1 loops=5252)
+        -> Covering index lookup on a using student_id (student_id=s.student_id)  (cost=1.19 rows=9.39) (actual time=827e-6..0.00152 rows=9.52 loops=5252)
+
+SIZE 50000 | STATE baseline | QUERY workload_grouped
+EXPLAIN
+1	PRIMARY	s	NULL	index	NULL	PRIMARY	4	NULL	5296	100.00	Using index
+1	PRIMARY	<derived2>	NULL	ref	<auto_key0>	<auto_key0>	4	coop_final_a3e374d8af_50000.s.student_id	10	100.00	NULL
+2	DERIVED	Application	NULL	index	student_id	student_id	8	NULL	49454	100.00	Using index
+EXPLAIN ANALYZE (warmup)
+-> Nested loop left join  (cost=2.8e+6 rows=27.9e+6) (actual time=7.23..10 rows=5252 loops=1)
+    -> Covering index scan on s using PRIMARY  (cost=537 rows=5296) (actual time=0.052..0.527 rows=5252 loops=1)
+    -> Index lookup on c using <auto_key0> (student_id=s.student_id)  (cost=10586..10588 rows=10) (actual time=0.00166..0.00173 rows=1 loops=5252)
+        -> Materialize  (cost=10586..10586 rows=5267) (actual time=7.17..7.17 rows=5250 loops=1)
+            -> Group aggregate: count(0)  (cost=10059 rows=5267) (actual time=0.237..5.54 rows=5250 loops=1)
+                -> Covering index scan on Application using student_id  (cost=5114 rows=49454) (actual time=0.231..4.4 rows=50000 loops=1)
+
+SIZE 50000 | STATE baseline | QUERY date_priority
+EXPLAIN
+1	SIMPLE	Application	NULL	ALL	NULL	NULL	NULL	NULL	49454	3.70	Using where; Using filesort
+EXPLAIN ANALYZE (warmup)
+-> Limit: 20 row(s)  (cost=5114 rows=20) (actual time=8.52..8.52 rows=20 loops=1)
+    -> Sort: application.date_applied, application.application_id, limit input to 20 row(s) per chunk  (cost=5114 rows=49454) (actual time=8.52..8.52 rows=20 loops=1)
+        -> Filter: ((application.date_applied >= DATE'2026-10-10') and (application.date_applied < DATE'2026-10-20') and (application.priority <= 2))  (cost=5114 rows=49454) (actual time=0.0433..8.15 rows=6429 loops=1)
+            -> Table scan on Application  (cost=5114 rows=49454) (actual time=0.0406..5.86 rows=50000 loops=1)
+
+SIZE 50000 | STATE interview_time | QUERY interviews_exists
+EXPLAIN
+1	SIMPLE	<subquery2>	NULL	ALL	NULL	NULL	NULL	NULL	NULL	100.00	Using temporary; Using filesort
+1	SIMPLE	a	NULL	eq_ref	PRIMARY	PRIMARY	4	<subquery2>.application_id	1	100.00	Using index
+2	MATERIALIZED	i	NULL	range	application_id,idx_final_interview_time	idx_final_interview_time	5	NULL	2857	100.00	Using where; Using index
+EXPLAIN ANALYZE (warmup)
+-> Sort: a.application_id  (actual time=3.11..3.15 rows=2262 loops=1)
+    -> Stream results  (cost=1187 rows=2857) (actual time=0.699..2.99 rows=2262 loops=1)
+        -> Nested loop inner join  (cost=1187 rows=2857) (actual time=0.698..2.91 rows=2262 loops=1)
+            -> Table scan on <subquery2>  (cost=863..901 rows=2857) (actual time=0.693..0.807 rows=2262 loops=1)
+                -> Materialize with deduplication  (cost=863..863 rows=2857) (actual time=0.692..0.692 rows=2262 loops=1)
+                    -> Filter: ((i.scheduled_at >= TIMESTAMP'2026-11-10 00:00:00') and (i.scheduled_at < TIMESTAMP'2026-11-12 00:00:00'))  (cost=577 rows=2857) (actual time=0.0297..0.489 rows=2857 loops=1)
+                        -> Covering index range scan on i using idx_final_interview_time over ('2026-11-10 00:00:00' <= scheduled_at < '2026-11-12 00:00:00')  (cost=577 rows=2857) (actual time=0.0288..0.332 rows=2857 loops=1)
+            -> Single-row covering index lookup on a using PRIMARY (application_id=`<subquery2>`.application_id)  (cost=0.35 rows=1) (actual time=833e-6..849e-6 rows=1 loops=2262)
+
+SIZE 50000 | STATE interview_time | QUERY interviews_join
+EXPLAIN
+1	SIMPLE	i	NULL	range	application_id,idx_final_interview_time	idx_final_interview_time	5	NULL	2857	100.00	Using where; Using index; Using temporary; Using filesort
+1	SIMPLE	a	NULL	eq_ref	PRIMARY,student_id,posting_id,status_id	PRIMARY	4	coop_final_a3e374d8af_50000.i.application_id	1	100.00	Using index
+EXPLAIN ANALYZE (warmup)
+-> Sort: a.application_id  (actual time=3.44..3.48 rows=2262 loops=1)
+    -> Table scan on <temporary>  (cost=1863..1901 rows=2857) (actual time=3.23..3.34 rows=2262 loops=1)
+        -> Temporary table with deduplication  (cost=1862..1862 rows=2857) (actual time=3.23..3.23 rows=2262 loops=1)
+            -> Nested loop inner join  (cost=1577 rows=2857) (actual time=0.035..3 rows=2857 loops=1)
+                -> Filter: ((i.scheduled_at >= TIMESTAMP'2026-11-10 00:00:00') and (i.scheduled_at < TIMESTAMP'2026-11-12 00:00:00'))  (cost=577 rows=2857) (actual time=0.0303..0.512 rows=2857 loops=1)
+                    -> Covering index range scan on i using idx_final_interview_time over ('2026-11-10 00:00:00' <= scheduled_at < '2026-11-12 00:00:00')  (cost=577 rows=2857) (actual time=0.0295..0.342 rows=2857 loops=1)
+                -> Single-row covering index lookup on a using PRIMARY (application_id=i.application_id)  (cost=0.25 rows=1) (actual time=774e-6..791e-6 rows=1 loops=2857)
+
+SIZE 50000 | STATE interview_time | QUERY workload_correlated
+EXPLAIN
+1	PRIMARY	s	NULL	index	NULL	PRIMARY	4	NULL	5131	100.00	Using index
+2	DEPENDENT SUBQUERY	a	NULL	ref	student_id	student_id	4	coop_final_a3e374d8af_50000.s.student_id	9	100.00	Using index
+EXPLAIN ANALYZE (warmup)
+-> Covering index scan on s using PRIMARY  (cost=521 rows=5131) (actual time=0.0505..0.492 rows=5252 loops=1)
+-> Select #2 (subquery in projection; dependent)
+    -> Aggregate: count(0)  (cost=2.13 rows=1) (actual time=0.0018..0.00181 rows=1 loops=5252)
+        -> Covering index lookup on a using student_id (student_id=s.student_id)  (cost=1.19 rows=9.41) (actual time=816e-6..0.00153 rows=9.52 loops=5252)
+
+SIZE 50000 | STATE interview_time | QUERY workload_grouped
+EXPLAIN
+1	PRIMARY	s	NULL	index	NULL	PRIMARY	4	NULL	5131	100.00	Using index
+1	PRIMARY	<derived2>	NULL	ref	<auto_key0>	<auto_key0>	4	coop_final_a3e374d8af_50000.s.student_id	10	100.00	NULL
+2	DERIVED	Application	NULL	index	student_id	student_id	8	NULL	49454	100.00	Using index
+EXPLAIN ANALYZE (warmup)
+-> Nested loop left join  (cost=2.71e+6 rows=27e+6) (actual time=7.03..9.86 rows=5252 loops=1)
+    -> Covering index scan on s using PRIMARY  (cost=521 rows=5131) (actual time=0.0503..0.512 rows=5252 loops=1)
+    -> Index lookup on c using <auto_key0> (student_id=s.student_id)  (cost=10585..10587 rows=10) (actual time=0.00162..0.0017 rows=1 loops=5252)
+        -> Materialize  (cost=10585..10585 rows=5257) (actual time=6.97..6.97 rows=5250 loops=1)
+            -> Group aggregate: count(0)  (cost=10059 rows=5257) (actual time=0.234..5.37 rows=5250 loops=1)
+                -> Covering index scan on Application using student_id  (cost=5114 rows=49454) (actual time=0.227..4.26 rows=50000 loops=1)
+
+SIZE 50000 | STATE interview_time | QUERY date_priority
+EXPLAIN
+1	SIMPLE	Application	NULL	ALL	NULL	NULL	NULL	NULL	49454	3.70	Using where; Using filesort
+EXPLAIN ANALYZE (warmup)
+-> Limit: 20 row(s)  (cost=5114 rows=20) (actual time=8.48..8.48 rows=20 loops=1)
+    -> Sort: application.date_applied, application.application_id, limit input to 20 row(s) per chunk  (cost=5114 rows=49454) (actual time=8.48..8.48 rows=20 loops=1)
+        -> Filter: ((application.date_applied >= DATE'2026-10-10') and (application.date_applied < DATE'2026-10-20') and (application.priority <= 2))  (cost=5114 rows=49454) (actual time=0.0452..8.11 rows=6429 loops=1)
+            -> Table scan on Application  (cost=5114 rows=49454) (actual time=0.043..5.84 rows=50000 loops=1)
+
+SIZE 50000 | STATE application_date | QUERY interviews_exists
+EXPLAIN
+1	SIMPLE	<subquery2>	NULL	ALL	NULL	NULL	NULL	NULL	NULL	100.00	Using temporary; Using filesort
+1	SIMPLE	a	NULL	eq_ref	PRIMARY	PRIMARY	4	<subquery2>.application_id	1	100.00	Using index
+2	MATERIALIZED	i	NULL	ALL	application_id	NULL	NULL	NULL	39713	11.11	Using where
+EXPLAIN ANALYZE (warmup)
+-> Sort: a.application_id  (actual time=8.32..8.36 rows=2262 loops=1)
+    -> Stream results  (cost=4952 rows=4412) (actual time=5.98..8.19 rows=2262 loops=1)
+        -> Nested loop inner join  (cost=4952 rows=4412) (actual time=5.97..8.11 rows=2262 loops=1)
+            -> Table scan on <subquery2>  (cost=4453..4510 rows=4412) (actual time=5.97..6.08 rows=2262 loops=1)
+                -> Materialize with deduplication  (cost=4453..4453 rows=4412) (actual time=5.97..5.97 rows=2262 loops=1)
+                    -> Filter: ((i.scheduled_at >= TIMESTAMP'2026-11-10 00:00:00') and (i.scheduled_at < TIMESTAMP'2026-11-12 00:00:00'))  (cost=4012 rows=4412) (actual time=0.286..5.74 rows=2857 loops=1)
+                        -> Table scan on i  (cost=4012 rows=39713) (actual time=0.286..4.38 rows=39999 loops=1)
+            -> Single-row covering index lookup on a using PRIMARY (application_id=`<subquery2>`.application_id)  (cost=0.35 rows=1) (actual time=801e-6..816e-6 rows=1 loops=2262)
+
+SIZE 50000 | STATE application_date | QUERY interviews_join
+EXPLAIN
+1	SIMPLE	i	NULL	ALL	application_id	NULL	NULL	NULL	39713	11.11	Using where; Using temporary; Using filesort
+1	SIMPLE	a	NULL	eq_ref	PRIMARY,student_id,posting_id,status_id,idx_final_application_date	PRIMARY	4	coop_final_a3e374d8af_50000.i.application_id	1	100.00	Using index
+EXPLAIN ANALYZE (warmup)
+-> Sort: a.application_id  (actual time=8.45..8.49 rows=2262 loops=1)
+    -> Table scan on <temporary>  (cost=5997..6054 rows=4412) (actual time=8.24..8.35 rows=2262 loops=1)
+        -> Temporary table with deduplication  (cost=5997..5997 rows=4412) (actual time=8.24..8.24 rows=2262 loops=1)
+            -> Nested loop inner join  (cost=5556 rows=4412) (actual time=0.287..8.01 rows=2857 loops=1)
+                -> Filter: ((i.scheduled_at >= TIMESTAMP'2026-11-10 00:00:00') and (i.scheduled_at < TIMESTAMP'2026-11-12 00:00:00'))  (cost=4012 rows=4412) (actual time=0.282..5.85 rows=2857 loops=1)
+                    -> Table scan on i  (cost=4012 rows=39713) (actual time=0.28..4.46 rows=39999 loops=1)
+                -> Single-row covering index lookup on a using PRIMARY (application_id=i.application_id)  (cost=0.25 rows=1) (actual time=657e-6..674e-6 rows=1 loops=2857)
+
+SIZE 50000 | STATE application_date | QUERY workload_correlated
+EXPLAIN
+1	PRIMARY	s	NULL	index	NULL	PRIMARY	4	NULL	5296	100.00	Using index
+2	DEPENDENT SUBQUERY	a	NULL	ref	student_id	student_id	4	coop_final_a3e374d8af_50000.s.student_id	9	100.00	Using index
+EXPLAIN ANALYZE (warmup)
+-> Covering index scan on s using PRIMARY  (cost=537 rows=5296) (actual time=0.0503..0.508 rows=5252 loops=1)
+-> Select #2 (subquery in projection; dependent)
+    -> Aggregate: count(0)  (cost=2.08 rows=1) (actual time=0.00178..0.0018 rows=1 loops=5252)
+        -> Covering index lookup on a using student_id (student_id=s.student_id)  (cost=1.17 rows=9.13) (actual time=829e-6..0.00152 rows=9.52 loops=5252)
+
+SIZE 50000 | STATE application_date | QUERY workload_grouped
+EXPLAIN
+1	PRIMARY	s	NULL	index	NULL	PRIMARY	4	NULL	5296	100.00	Using index
+1	PRIMARY	<derived2>	NULL	ref	<auto_key0>	<auto_key0>	4	coop_final_a3e374d8af_50000.s.student_id	10	100.00	NULL
+2	DERIVED	Application	NULL	index	student_id	student_id	8	NULL	49454	100.00	Using index
+EXPLAIN ANALYZE (warmup)
+-> Nested loop left join  (cost=2.88e+6 rows=28.7e+6) (actual time=7.1..9.9 rows=5252 loops=1)
+    -> Covering index scan on s using PRIMARY  (cost=537 rows=5296) (actual time=0.0495..0.521 rows=5252 loops=1)
+    -> Index lookup on c using <auto_key0> (student_id=s.student_id)  (cost=10601..10603 rows=10) (actual time=0.00163..0.0017 rows=1 loops=5252)
+        -> Materialize  (cost=10600..10600 rows=5414) (actual time=7.04..7.04 rows=5250 loops=1)
+            -> Group aggregate: count(0)  (cost=10059 rows=5414) (actual time=0.236..5.47 rows=5250 loops=1)
+                -> Covering index scan on Application using student_id  (cost=5114 rows=49454) (actual time=0.23..4.35 rows=50000 loops=1)
+
+SIZE 50000 | STATE application_date | QUERY date_priority
+EXPLAIN
+1	SIMPLE	Application	NULL	range	idx_final_application_date	idx_final_application_date	4	NULL	24727	33.33	Using where; Using index
+EXPLAIN ANALYZE (warmup)
+-> Limit: 20 row(s)  (cost=4994 rows=20) (actual time=0.0387..0.0444 rows=20 loops=1)
+    -> Filter: ((application.date_applied >= DATE'2026-10-10') and (application.date_applied < DATE'2026-10-20') and (application.priority <= 2))  (cost=4994 rows=8242) (actual time=0.0386..0.0434 rows=20 loops=1)
+        -> Covering index range scan on Application using idx_final_application_date over ('2026-10-10' <= date_applied < '2026-10-20')  (cost=4994 rows=24727) (actual time=0.0367..0.0395 rows=50 loops=1)

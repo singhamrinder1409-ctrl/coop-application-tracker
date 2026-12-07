@@ -20,13 +20,15 @@ ORDER BY e.employer_id;
 
 -- name: R3
 -- Numerically higher priority values mean less urgent applications in this tracker.
+-- Group each student once instead of recalculating the average per application.
 SELECT a.application_id, a.student_id, a.priority
 FROM Application AS a
-WHERE a.priority > (
-    SELECT AVG(other.priority)
-    FROM Application AS other
-    WHERE other.student_id = a.student_id
-)
+JOIN (
+    SELECT student_id, AVG(priority) AS mean_priority
+    FROM Application
+    GROUP BY student_id
+) AS student_average ON student_average.student_id = a.student_id
+WHERE a.priority > student_average.mean_priority
 ORDER BY a.application_id;
 
 -- name: R4

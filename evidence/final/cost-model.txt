@@ -1,0 +1,21 @@
+PASS 18 numeric/input checks for page-I/O examples
+Assume B(R)=1000, B(S)=200, T(R)=100000, M=52 pages.
+All costs exclude join-result writes and caching. These are models, not measured I/O.
+operator	page_ios	assumption
+selection_scan	1000	read each R page
+selection_clustered_index	53	height 3 + 50 contiguous matching pages
+selection_unclustered_index	5003	height 3 + 5000 scattered tuple fetches; no cache reuse
+bag_projection_streamed	1000	read R; no materialized result writes
+distinct_projection	2000	400 projected pages; 200 distinct-result pages; one merge pass
+external_sort	4000	20 runs; fan-in 51; one merge pass; materialized
+external_sort_streamed	3000	omit final output write
+tuple_nested_loop	20001000	rescan S per outer tuple
+page_nested_loop	201000	rescan S per outer page
+block_nested_loop_R_outer	5000	50 outer buffer pages
+block_nested_loop_S_outer	4200	swapped outer; four chunks
+index_nested_loop	401000	height 3 + one data page per probe; no reuse
+sort_merge	6000	both inputs externally sorted/materialized; duplicate groups fit
+hash_join	3600	two-pass; uniform partitions; no overflow
+presorted_merge_join	1200	inputs already sorted; duplicate groups fit
+larger_memory_hash_join	1200	M=302; build fits in memory
+NOTE M=10: smaller build does not fit after one partition pass; two-pass hash estimate rejected.

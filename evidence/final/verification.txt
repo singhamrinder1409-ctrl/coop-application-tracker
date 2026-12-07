@@ -1,0 +1,7 @@
+ALL FINAL EXPERIMENT CHECKS PASSED
+8 small-fixture/determinism checks
+141 result/integrity checks
+225 measured executions
+45 query/index/scale configurations
+Both candidate indexes were removed after each independent trial.
+All generated databases retained for inspection.

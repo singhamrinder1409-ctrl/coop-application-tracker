@@ -1,0 +1,65 @@
+[
+  {
+    "applications": 1000,
+    "database": "coop_final_0b4cc8bfce_1000",
+    "seed": 370,
+    "row_counts": {
+      "Student": 107,
+      "Employer": 20,
+      "JobPosting": 120,
+      "ApplicationStatus": 6,
+      "ResumeVersion": 214,
+      "Application": 1000,
+      "ApplicationResume": 750,
+      "Interview": 800,
+      "Offer": 125
+    },
+    "logical_fixture_sha256": "289ffa4ad95e476b300606e229eec0816386636b2c89fe07056d414ea2890fdf",
+    "hot_applications": 500,
+    "unfilled_postings": 20,
+    "zero_application_students": 2,
+    "notes": "Half of applications concentrated in hot students; two resume versions per student; multiple interviews, missing selections/dates/sources and NULL/zero wages."
+  },
+  {
+    "applications": 10000,
+    "database": "coop_final_d6d08cde97_10000",
+    "seed": 370,
+    "row_counts": {
+      "Student": 1052,
+      "Employer": 20,
+      "JobPosting": 120,
+      "ApplicationStatus": 6,
+      "ResumeVersion": 2104,
+      "Application": 10000,
+      "ApplicationResume": 7500,
+      "Interview": 8000,
+      "Offer": 1250
+    },
+    "logical_fixture_sha256": "810948eefb086a95993d7e8fba294b7b2ce7a0ecdc95a078c7646a7c0c9c3285",
+    "hot_applications": 5000,
+    "unfilled_postings": 20,
+    "zero_application_students": 2,
+    "notes": "Half of applications concentrated in hot students; two resume versions per student; multiple interviews, missing selections/dates/sources and NULL/zero wages."
+  },
+  {
+    "applications": 50000,
+    "database": "coop_final_a3e374d8af_50000",
+    "seed": 370,
+    "row_counts": {
+      "Student": 5252,
+      "Employer": 20,
+      "JobPosting": 120,
+      "ApplicationStatus": 6,
+      "ResumeVersion": 10504,
+      "Application": 50000,
+      "ApplicationResume": 37500,
+      "Interview": 39999,
+      "Offer": 6250
+    },
+    "logical_fixture_sha256": "60b430db61a0a599981a71785b314fecf462c34ef2ea629f2d191f1e87c009bf",
+    "hot_applications": 25000,
+    "unfilled_postings": 20,
+    "zero_application_students": 2,
+    "notes": "Half of applications concentrated in hot students; two resume versions per student; multiple interviews, missing selections/dates/sources and NULL/zero wages."
+  }
+]

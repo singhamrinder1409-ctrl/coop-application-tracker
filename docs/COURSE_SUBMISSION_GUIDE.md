@@ -1,12 +1,12 @@
-# Guide to the Sprint 2 submission
+# Guide to the final submission
 
-Start with the [Sprint 2 report and Sprint 3 plan](../SPRINT_PLAN.md). It compares every promised goal with its result, responds to the supplied Sprint 1 feedback and plans through Analysing Query Algorithms.
+Start with the [final progress report and hypothetical future plan](../SPRINT_PLAN.md). The unchanged [previous report](archive/SPRINT2_REPORT_AND_PLAN.txt) contains the goals against which this work is evaluated.
 
-| Grading criterion | Evidence |
+| Grading criterion | Where to check it |
 | --- | --- |
-| Achievement of sprint goals | The prior-goal table maps all six goals to SQL and saved results. [Sprint 2 evidence](../evidence/sprint2/README.md) links the runnable checks and report outputs. |
-| Justification for missed goals | The technical-limits section explains the standalone transaction boundary, the small test fixture and unverified video/access/upload steps. |
-| Improvement in course-level competencies | The Sprint 3 plan names Data Analytics, Data Modelling and Back-end Engineering, states current limitations, and gives shared effort estimates and measurable acceptance criteria. |
-| Coverage of new module competencies | The current topic matrix covers Advanced SQL. The next plan names query algorithms, operators, page-I/O costs, memory/cardinality assumptions, plans and controlled comparisons, each with objective evidence requirements. |
+| Achievement of previous goals | The five-goal table maps each promise to its result. [Final evidence](../evidence/final/README.md) includes independent correctness checks, all three dataset sizes, cost models, plans, individual timings and regression results |
+| Justification for missed goals | The report explains the original R3 timeout, the rewrite and successful rerun, plus the limits of warm-cache/single-machine measurements. Human recording/access/upload steps are explicitly unverified |
+| Course-level growth planning | The hypothetical next plan names Data Analytics, Data Modelling and Back-end Engineering, connects proposed work with related academic/professional skills, and measures individual understanding through before/after explanations and peer review |
+| Module-level growth planning | The plan identifies concurrency, authorization, measurement and optional historical-design limitations, with effort estimates and objective acceptance criteria. Delivered query-algorithm coverage is mapped separately |
 
-Submit one repository URL, exact final published commit hash and measured group video. Confirm private-repository access for the instructor and TA. The repository checks cannot verify those human submission steps. Recording scripts and team preparation stay local.
+One member submits the repository URL, exact final published hash and measured video. Confirm private-repository access for the instructor and TA. Keep the export below eight minutes to satisfy both supplied length statements. Scripts/checklists for recording stay local; they are not additional repository deliverables. The pasted reference to a formative first attempt does not establish this final submission's assessment weight.

@@ -9,13 +9,13 @@ A MySQL database for tracking co-op applications, job postings, resume versions,
 - **Scope:** nine tables and 59 columns, with integrity constraints, migration scripts and reproducible report queries.
 - **Team work:** all three members worked together on the schema, SQL queries, verification, migration and documentation.
 - **Verification:** the original database, migration and design checks remain reproducible. Sprint 2 adds eight advanced reports, two views, a status/interview transaction, four query-equivalence pairs and optional CTE/window reports; saved results are linked below.
-- **Next steps:** analyse query algorithms and access paths on controlled larger datasets. An application interface remains an optional future extension. The sprint report separates delivered functionality from planned work.
+- **Final work:** controlled 1,000/10,000/50,000-application experiments, query plans, equivalent-query/index comparisons and page-I/O models. [Final report and hypothetical future plan](SPRINT_PLAN.md). An application interface remains a proposed extension.
 
 ## Course project context
 
 Group 3: Amrinder Singh (`amrinder`), Jaiman Singh (`jaiman1`), Aashna Sadeque (`aashnas`). We worked together on the design, implementation, verification and documentation.
 
-This MySQL database tracks students' co-op applications, job postings, resume selections, interview rounds and offers. Sprint 1 added normalized resume selection, stronger integrity rules and complete diagrams. Sprint 2 adds advanced SQL reports, two views and a transaction without changing the base schema. All demonstration data is synthetic.
+This MySQL database tracks students' co-op applications, job postings, resume selections, interview rounds and offers. Sprint 1 added normalized resume selection, stronger integrity rules and complete diagrams. Sprint 2 adds advanced SQL reports, two views and a transaction without changing the base schema. The final work tests larger synthetic fixtures and improves the average-priority report after a measured timeout. All demonstration data is synthetic.
 
 Course submission details are in the [course guide](docs/COURSE_SUBMISSION_GUIDE.md).
 
@@ -29,10 +29,11 @@ Course submission details are in the [course guide](docs/COURSE_SUBMISSION_GUIDE
 | SQL and relational-algebra constraints; weak entities and inheritance | [Integrity rules and design decisions](docs/CONSTRAINTS.md) |
 | Eight conceptual-design quality criteria | [Design review](docs/CONCEPTUAL_DESIGN_REVIEW.md) |
 | Advanced SQL and transaction behavior | [Sprint 2 SQL guide](docs/ADVANCED_SQL.md), [new reports](supporting-files/sprint2/reports.sql), [new verification](evidence/sprint2/verification.txt) |
+| Query algorithms and performance | [Method and cost models](docs/QUERY_ALGORITHMS.md), [measured findings](docs/QUERY_RESULTS.md), [final evidence](evidence/final/README.md) |
 | Preservation of the kick-off data | [Saved migration results](evidence/migration-verification.txt) |
 | References and assistance acknowledgement | [Sources](SOURCES.md) |
 
-The original kickoff plan, DDL and seed are retained in `docs/archive/` as the comparison baseline. They describe the earlier version; the files linked above describe the current tracker. The unchanged Sprint 1 report and promised Sprint 2 goals are also archived there.
+The original kickoff plan, DDL and seed are retained in `docs/archive/` as the comparison baseline. They describe the earlier version; the files linked above describe the current tracker. The unchanged Sprint 1 and Sprint 2 reports and their next-sprint commitments are also archived there.
 
 ## Run the database and reports
 
@@ -71,3 +72,14 @@ python3 scripts/verify_sprint2.py
 `MYSQL_BIN`, `MYSQL_SOCKET` and `MYSQL_USER` select a different client, socket or account. The database verifiers create randomly named databases and retain them for inspection. They require database/table/trigger creation and data manipulation privileges; migration checks also require ALTER, CREATE ROUTINE, ALTER ROUTINE and EXECUTE. The scripts reject `-O` and `PYTHONOPTIMIZE`, which disable assertions.
 
 The [migration instructions](migrations/README.md) explain upgrading an existing kickoff installation. Domain assumptions and 4NF reasoning are documented separately in the normalization report.
+
+## Reproduce the final experiments
+
+Use MySQL 8.0.18 or later with EXPLAIN ANALYZE, enabled/timed Performance Schema statement history and permission to read it, and privileges to create the fixture objects, indexes and table statistics. The tool fails clearly if timing is unavailable and does not change global settings. See the [method](docs/QUERY_ALGORITHMS.md) for the complete contract.
+
+```sh
+python3 scripts/query_costs.py
+python3 scripts/analyse_queries.py --output-dir tmp/final-run
+```
+
+The default builds three disposable databases, checks all ten advanced/optional reports and five experiment queries, then records one warm-up and five measured executions per configuration. Candidate indexes are tested independently and removed afterward. Normal application data is not changed. The recorded [final evidence](evidence/final/README.md) includes 141 result/integrity checks, eight small-fixture checks, 225 measurements and the original regression suites. Server statement times include EXPLAIN ANALYZE instrumentation; neither client wall time nor estimated allocated pages is presented as physical query I/O.

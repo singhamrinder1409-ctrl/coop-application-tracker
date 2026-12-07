@@ -1,0 +1,28 @@
+{
+  "mysql_version": "8.4.8",
+  "platform": "Darwin",
+  "machine": "arm64",
+  "python_version": "3.15.2",
+  "seed": 370,
+  "sizes": [
+    1000,
+    10000,
+    50000
+  ],
+  "measured_runs": 5,
+  "warmups_per_configuration": 1,
+  "timing_scope": "Performance Schema TIMER_WAIT milliseconds for the complete EXPLAIN ANALYZE statement; root iterator retained as diagnostic only; client wall includes CLI startup/transport and timer lookup",
+  "statement_consumers": {
+    "events_statements_current": "YES",
+    "events_statements_history": "YES"
+  },
+  "cache": "warm/uncontrolled; correctness queries and warmup already read the data; no cold-cache claim",
+  "server_settings": {
+    "innodb_page_size": "16384",
+    "innodb_buffer_pool_size": "134217728",
+    "join_buffer_size": "262144",
+    "sort_buffer_size": "262144",
+    "sql_mode": "ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION",
+    "optimizer_switch": "index_merge=on,index_merge_union=on,index_merge_sort_union=on,index_merge_intersection=on,engine_condition_pushdown=on,index_condition_pushdown=on,mrr=on,mrr_cost_based=on,block_nested_loop=on,batched_key_access=off,materialization=on,semijoin=on,loosescan=on,firstmatch=on,duplicateweedout=on,subquery_materialization_cost_based=on,use_index_extensions=on,condition_fanout_filter=on,derived_merge=on,use_invisible_indexes=off,skip_scan=on,hash_join=on,subquery_to_derived=off,prefer_ordering_index=on,hypergraph_optimizer=off,derived_condition_pushdown=on,hash_set_operations=on"
+  }
+}

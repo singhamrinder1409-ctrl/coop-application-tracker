@@ -1,5 +1,7 @@
 # Sprint 2 SQL reports and transaction
 
+The final submission rewrites R3 to calculate each student average once; expected output is unchanged. Correlated subqueries are still demonstrated in the equivalence tests.
+
 The base schema is unchanged: nine tables, 59 columns and the same ownership constraints. Sprint 2 adds two views, a stored procedure and SQL reports. The original seed stays fixed so earlier checks still run. All examples use synthetic records.
 
 ## Run the work
@@ -24,7 +26,7 @@ The established database name remains `coop_application_tracker_sprint1`; it hol
 | --- | --- | --- |
 | R1 | How many applications, active applications, interviewed applications and offered applications does each student have? Two views, outer joins and conditional aggregation | Students 1/2/3 each have 2 applications; student 4 has 0. Active counts are 2/1/2/0. Interviewed counts are 1/0/0/0; offered counts are 1/0/1/0 |
 | R2 | Which employers have at least two tracked applications in Spring 2027? INNER JOIN, WHERE before grouping, HAVING after grouping | Employer 1 has 2; employer 2 has 3 |
-| R3 | Which applications have a numerically higher priority than their student's average? Correlated AVG subquery | Application IDs 2, 4 and 5. Higher numbers mean less urgent work |
+| R3 | Which applications have a numerically higher priority than their student's average? Grouped AVG joined by student | Application IDs 2, 4 and 5. Higher numbers mean less urgent work |
 | R4 | Which students have no interviews? NOT EXISTS over the application/interview join | Student IDs 2, 3 and 4, including the student with no applications |
 | R5 | Which applications have no selected resume? LEFT JOIN anti-join | Application IDs 5 and 6 |
 | R6 | Which students have a missing resume selection or no applications? UNION and NOT EXISTS | Student IDs 2, 3 and 4, once each |

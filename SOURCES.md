@@ -59,3 +59,16 @@ OpenAI Codex assisted with the SQL changes, verification scripts, diagrams, theo
 - [Window functions](https://dev.mysql.com/doc/refman/8.4/en/window-functions-usage.html): O2's per-student ROW_NUMBER ranking.
 
 These interfaces were checked against official MySQL documentation. No new application dependencies were added. The existing assistance acknowledgement applies to the Sprint 2 SQL, verification and documentation as well. Advanced SQL and query-algorithm topic lists in the report are labelled project coverage/proposed experiments rather than quotations of material that was not supplied.
+
+## Final requirements and experiment references
+
+- `Project Final Submission - Fall 2026 CSC 370 A01 A02 X - University of Victoria.pdf`: final four-criterion rubric supplied by the group.
+- Final assignment text supplied by the group: report against previous promises, explain limitations, and propose a hypothetical extension connecting course competencies with further academic/professional growth. URL, exact hash, group video and recipient access are required. The conflicting length example is handled by targeting below eight minutes; no assessment weight is inferred from the pasted first-attempt sentence.
+- Unchanged `docs/archive/SPRINT2_REPORT_AND_PLAN.txt`: the five Sprint 3 commitments and their original success criteria. No new final-specific TA criticism was supplied.
+- [EXPLAIN](https://dev.mysql.com/doc/refman/8.4/en/explain.html): actual execution plans and EXPLAIN ANALYZE instrumentation.
+- [ANALYZE TABLE](https://dev.mysql.com/doc/refman/8.4/en/analyze-table.html): refresh statistics before comparing index states.
+- [InnoDB persistent statistics](https://dev.mysql.com/doc/refman/8.4/en/innodb-persistent-stats.html) and [TABLES metadata](https://dev.mysql.com/doc/refman/8.4/en/information-schema-tables-table.html): row/storage estimates, which are not exact physical query-read counts.
+- [Hash joins](https://dev.mysql.com/doc/refman/8.4/en/hash-joins.html) and [block nested-loop/batched access](https://dev.mysql.com/doc/refman/8.4/en/bnl-bka-optimization.html): engine-specific operators; textbook models do not imply every algorithm is exposed by MySQL 8.4.
+- [Statement event fields](https://dev.mysql.com/doc/refman/8.4/en/performance-schema-events-statements-current-table.html), [statement history](https://dev.mysql.com/doc/refman/8.4/en/performance-schema-events-statements-history-table.html) and [event timing](https://dev.mysql.com/doc/refman/8.4/en/performance-schema-timing.html): complete statement TIMER_WAIT values and picosecond units. The tool reads the completed EXPLAIN ANALYZE event in the same connection; it does not replace missing statement timing with a partial root timer.
+
+The operator examples are explicit project calculations under stated assumptions, checked by `scripts/query_costs.py`; they are not quotations or engine cost units. The existing assistance acknowledgement also applies to the final SQL, experiments and documentation. No new runtime dependency was added to the repository.
