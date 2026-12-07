@@ -18,6 +18,10 @@ The nine base tables, 59 columns, relationships and integrity rules remain uncha
 
 The larger fixture exposed a limitation that the six-application demonstration could not show. R3 recalculated a student's average for each application and exceeded the 180-second client check limit at 50,000 applications. We changed it to calculate each student average once and join that result to applications. Its result matches all 10,000 independently expected rows at that scale, and the original small-fixture result is unchanged. The [rewrite record](evidence/final/query-rewrite.txt) contains both plans. The timeout is not an exact server duration, so we do not calculate a speedup ratio from it.
 
+## Earlier feedback carried forward
+
+The kickoff feedback required complete ERD attributes, table-by-table BCNF reasoning, named competencies/current limitations, and coverage of ERD-implied FDs, minimal bases, FD projection, 3NF and 4NF. These remain in the diagrams, normalization report and theory examples; the final regression checks the unchanged design and worked examples again. The supplied Sprint 1 feedback has scores but no written criterion comments. The final goal/evidence table and the module-to-future-check table below make delivery and planning easier to assess without inventing additional TA requirements.
+
 ## Results and remaining limits
 
 The [measurement report](docs/QUERY_RESULTS.md) gives the actual figures and their limits. Correctness is checked before comparing time. Complete statement timing is used because a root iterator timer can omit a separate dependent subquery. Theoretical page I/O, optimizer estimates, actual rows and measured milliseconds are kept separate.
@@ -48,6 +52,18 @@ This is a proposed two-week extension after the course, not work claimed complet
 | Small authenticated API / 5h | Back-end Engineering and Data Modelling: SQL currently has no end-user authorization layer | Add prepared statements for one student's applications and interview scheduling. Test unauthenticated requests, cross-student reads/writes and valid owner access; database ownership constraints must still reject mismatches | Software engineering and security: interface contracts, authentication, authorization and integration tests |
 | Stronger measurement method / 4h | Data Analytics: one machine, warm cache and five instrumented runs limit generalization | Repeat the two query pairs at all three sizes through a persistent connection, with 20 runs and randomized order. Save medians, spread and environment. Separate query time from client startup and compare with the present results without assuming the same outcome | Algorithms and experimental methods: complexity, confounding factors and reproducible comparisons |
 | Individual understanding and peer review / 4h | All three competencies: a shared implementation does not prove each member can explain or extend it independently | Each member first explains one unseen query and plan without notes, then repeats with a new example after review. Score correctness, NULL/duplicate handling, access-path explanation, cost assumptions and limitations; target at least four of five, retain corrections and peer feedback | Technical interviews, code review and professional communication; evaluate progress outside the course's grading structure |
+
+### Module-level follow-through
+
+The stronger measurement and peer-review tasks above include these checks within their stated effort estimates. They extend the query-algorithm topics covered this sprint rather than replacing them with API work alone.
+
+| Topic | Current limitation | Proposed objective check |
+| --- | --- | --- |
+| Selection, selectivity and access paths | Only one narrow interview window and one application-date window are measured | Repeat the interview query with 2-, 14- and 28-day windows at each size, verify exact answers, and record estimated/actual matching rows and whether the candidate index is chosen |
+| Projection and duplicate elimination | Duplicate removal is observed, but its input multiplicity is not varied independently | Compare fixtures with one and three qualifying rounds per application. Require EXISTS and JOIN DISTINCT to return the same distinct IDs; record rows entering duplicate removal and explain changes in work |
+| Sorting and memory | External-sort arithmetic is worked, but spilling under controlled memory is not measured | Recalculate the 1,000-page example at M=10 and M=52 without notes, explaining 8,000 versus 4,000 materialized I/Os. Inspect query plans at two documented session sort-buffer settings and report whether spill evidence is actually available, rather than assuming it occurs |
+| Join algorithms and estimates | One engine and fixed fixtures limit which algorithms are observed | For the interview pair, compare predicted cardinalities with actual rows at all three sizes, explain the observed nested-loop lookup, and justify when the worked hash or sorted-input model would be preferable. Do not claim to force an unavailable operator |
+| Equivalent queries and index tradeoffs | Warm instrumented runs do not measure a stable operational read/write mix | Use the proposed persistent-connection, 20-run comparison with exact-result checks and randomized order. Add one controlled bulk-insert comparison with and without each candidate; report elapsed time and estimated index bytes before recommending deployment |
 
 Optional extension: add an application status-change history only after agreeing on what a transition means. Propose keys, FDs and a lossless design, migrate without losing current status, and test event ordering and historical counts. This would connect relational design and analytics with software requirements work. It is not included in the core 18 hours.
 

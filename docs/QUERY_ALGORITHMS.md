@@ -51,7 +51,7 @@ Let B(R)=1,000 pages, B(S)=200 pages, T(R)=100,000 tuples and M=52 buffer pages.
 
 ### 1. Selection and access paths
 
-A full scan reads 1,000 pages. For a clustered index of height 3, 5,000 matching tuples packed into 50 contiguous pages cost about 3+50=53 reads under this model. If the same tuples need 5,000 scattered data-page fetches with no cache reuse, the estimate is 3+5,000=5,003 reads; some page requests may repeat. The scan is then cheaper. Selectivity and clustering matter, not just the presence of an index.
+A full scan reads 1,000 pages. For an equality predicate on attribute A, assume V(R,A)=20 equally frequent distinct values. Estimated selectivity is 1/20=5%, giving T(R)/V(R,A)=100,000/20=5,000 matching tuples. This uniformity assumption is an example, not a claim about the skewed experiment data. At 100 tuples per page, a clustered index of height 3 with those matches packed into 50 contiguous pages costs about 3+50=53 reads under this model. If the same tuples need 5,000 scattered data-page fetches with no cache reuse, the estimate is 3+5,000=5,003 reads; some page requests may repeat. The scan is then cheaper. Selectivity and clustering matter, not just the presence of an index.
 
 ### 2. Projection and duplicate elimination
 
@@ -76,6 +76,12 @@ Initial runs: ceil(1,000/52)=20. Merge fan-in: M-1=51, so one merge pass is enou
 A two-pass hash estimate is valid here because ceil(200/51)=4 build-partition pages fit in M-2=50 buffers. At M=10, ceil(200/9)=23 does not fit in 8 buffers, so the two-pass estimate is rejected rather than reused blindly. With M=302 the entire 200-page build fits: an in-memory hash join can scan both inputs for 1,200 reads. If both inputs are already sorted and duplicate groups fit, merge join also needs only 1,200 reads. The preferred algorithm changes with ordering, selectivity and available memory.
 
 `query_costs.py` checks 18 numeric/input cases for these examples, including invalid memory/page assumptions. Its output is saved with the experiment evidence.
+
+## Formulas behind the examples
+
+A block nested-loop join uses `B(outer) + ceil(B(outer)/(M-2)) * B(inner)` page I/Os with M >= 3. An index nested loop uses approximately `B(outer) + T(outer) * (index_height + matching_data_page_fetches_per_probe)` under the no-reuse assumption. Materialized external sort costs `2B * (1 + number_of_merge_passes)` with initial runs `ceil(B/M)` and fan-in M-1. A two-pass hash join costs `3 * (B(R)+B(S))` only when the build partitions fit and there is no overflow. These formulas explain the numeric comparisons above.
+
+Selection pushdown is visible in the interview plans: MySQL filters the two-day interview window before deduplicating and looking up applications. At the largest size that reduces 39,999 interviews to 2,857 qualifying interview rows and then 2,262 distinct application IDs. The candidate range index changes how the filter is reached; it does not change its answer. These actual counts come from the saved warm-up plan, not from the example uniformity assumption.
 
 ## Mapping models to MySQL
 

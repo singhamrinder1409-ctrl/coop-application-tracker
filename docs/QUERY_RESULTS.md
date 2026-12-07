@@ -16,6 +16,18 @@ Each fixture has 120 postings, 20 employers and six statuses. Half its applicati
 
 Eight hand-worked generator checks and 141 result/integrity checks passed. All ten advanced/optional reports and five experiment queries match independent Python answers. The original six verification tools also pass: 154 printed checks across design, theory, diagrams, database behavior, migration and Advanced SQL. The 18 cost-model checks are separate from these database results. [Regression log](../evidence/final/regression.txt).
 
+## Allocated-page estimates
+
+Baseline Application statistics, derived directly from the saved table statistics using 16,384 bytes per page:
+
+| Exact applications | Estimated rows | Estimated allocated data pages | Estimated secondary-index pages |
+| --- | --- | --- | --- |
+| 1,000 | 1,000 | 14 | 5 |
+| 10,000 | 9,954 | 161 | 51 |
+| 50,000 | 49,454 | 673 | 291 |
+
+These are storage-allocation estimates, not counts of pages physically read by a query. The exact tuple counts come from the generator and SQL COUNT checks; optimizer estimates can differ. All other tables and index states remain in the saved statistics file.
+
 ## Interview-time index
 
 Query: find applications with an interview from 10 November up to, but excluding, 12 November 2026. Compare the same EXISTS query with and without `Interview(scheduled_at, application_id)`.
