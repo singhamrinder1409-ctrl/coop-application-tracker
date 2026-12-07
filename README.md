@@ -83,3 +83,11 @@ python3 scripts/analyse_queries.py --output-dir tmp/final-run
 ```
 
 The default builds three disposable databases, checks all ten advanced/optional reports and five experiment queries, then records one warm-up and five measured executions per configuration. Candidate indexes are tested independently and removed afterward. Normal application data is not changed. The recorded [final evidence](evidence/final/README.md) includes 141 result/integrity checks, eight small-fixture checks, 225 measurements and the original regression suites. Server statement times include EXPLAIN ANALYZE instrumentation; neither client wall time nor estimated allocated pages is presented as physical query I/O.
+
+The saved package can also be checked without MySQL:
+
+```sh
+python3 scripts/check_evidence.py
+```
+
+The [additional experiments](docs/QUERY_RESULTS.md#extra-selectivity-and-write-experiments) vary date-window selectivity and measure bulk-insert/index-storage tradeoffs. Reproduce them with `python3 scripts/extend_experiments.py --output-dir tmp/extra-run`. Original report outputs and evidence remain unchanged. The offline checker verifies internal consistency; it does not substitute for executing the SQL checks.

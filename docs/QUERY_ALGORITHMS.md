@@ -88,3 +88,16 @@ Selection pushdown is visible in the interview plans: MySQL filters the two-day 
 The saved plans identify the operators MySQL actually chose, including any index scans/range scans, nested-loop lookups, materialization, sorting or temporary duplicate elimination. MySQL may transform a correlated or EXISTS query into a different physical plan; source syntax alone does not establish its algorithm.
 
 MySQL 8.4 replaced the old block nested-loop implementation with hash joins. We do not claim that a textbook block nested-loop or sort-merge join was forced or measured. Those are worked models; the observed-plan discussion names only operators present in the recorded plans. Optimizer row/cost estimates, actual rows/loops/time and theoretical page-I/O costs are separate quantities.
+
+## Additional experiments and offline evidence checking
+
+```sh
+python3 scripts/check_evidence.py
+python3 scripts/extend_experiments.py --output-dir tmp/extra-run
+```
+
+The first command needs only Python and the repository. It verifies recorded implementation hashes, regenerated fixture/answer digests, all saved timing medians/ranges, candidate index inventories, storage rows and plan/result coverage. It also checks the additional window counts and their estimates against saved JSON plans. It checks evidence consistency, not whether a database command really ran; the database verifiers remain the way to repeat SQL execution.
+
+The additional experiment uses the same MySQL settings and privileges as the original harness. It also reads the connection's statement-summary table and requires the INSERT instrument to be enabled and timed. It never changes global instrumentation. It generates new `coop_extra_` databases, retains them for inspection and publishes its output only after success. It does not modify the original fixtures or their saved evidence.
+
+Read trials cover three window widths, three sizes and baseline/interview-index states: 18 configurations, one warm-up and five measured runs each (90 measurements). Plans include JSON cardinality estimates and executed operator counts. Write trials use separate fresh databases, one warm-up plus five measured trials for each of three index states. They insert only applications and interviews after parent loading; optional selections/offers are absent in that workload. All 36 inserted-table comparisons pass. INSERT statement durations exclude COMMIT and setup; existing keys, FKs, CHECKs and triggers stay enabled. Raw timing ranges and allocated-index estimates accompany the read/write tradeoff discussion in QUERY_RESULTS.md.

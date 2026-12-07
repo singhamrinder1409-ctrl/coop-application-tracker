@@ -74,8 +74,53 @@ The original average-priority report exceeded the 180-second client check limit 
 
 The [rewrite record](../evidence/final/query-rewrite.txt) saves the original plan, refreshed plan, final SQL and executed final plan. Its single final root measurement is diagnostic evidence of the corrected plan, not a five-run benchmark. The original timeout and that root time measure different things; no speedup ratio is claimed. The previous SQL is retained in Git history.
 
+## Extra selectivity and write experiments
+
+These additional experiments were run on 2026-12-07 from a clean local Git snapshot clone. They preserve the original experiments above. New interview windows start on 1 November and last 2, 14 or 28 days; the original window starts on 10 November, so their two-day counts differ. Every result matches independently calculated application IDs before timing. All three dataset sizes are saved; the tables below show 50,000 applications.
+
+### Selectivity changes the index recommendation
+
+| Window days | Matching interviews | Baseline median ms | Interview-index median ms |
+| --- | --- | --- | --- |
+| 2 | 2,856 | 8.534 | 3.235 |
+| 14 | 20,001 | 18.275 | 22.883 |
+| 28 | 39,999 | 30.037 | 46.899 |
+
+The index helps the narrow window but is slower for the two broader windows in this run. At 28 days, the baseline materializes/deduplicates interviews before performing 23,333 application lookups. The indexed plan performs 39,999 application lookups before removing duplicate application rows with a temporary table. The changed plan does more lookups; the presence of a covering range index alone does not guarantee a faster complete query. We do not force a scan or claim this is a universal crossover point.
+
+### Estimated versus actual matching rows
+
+The estimate is `rows_examined_per_scan * filtered / 100` for interview alias i in EXPLAIN FORMAT=JSON, before application-ID deduplication. Actual matches come from the independent fixture calculation and agree with the executed plan. Ratios are actual/estimated, so one means an exact estimate.
+
+| Window days | Index state | Estimated matching interviews | Actual matches | Ratio |
+| --- | --- | --- | --- | --- |
+| 2 | baseline | 4,412.1 | 2,856 | 0.65 |
+| 2 | interview_time | 2,856.0 | 2,856 | 1.00 |
+| 14 | baseline | 4,412.1 | 20,001 | 4.53 |
+| 14 | interview_time | 20,094.0 | 20,001 | 1.00 |
+| 28 | baseline | 4,412.1 | 39,999 | 9.07 |
+| 28 | interview_time | 20,094.0 | 39,999 | 1.99 |
+
+The baseline predicts the same filtered count for all three windows despite their different actual sizes. The indexed estimate is accurate for the narrow window but underestimates the 28-day case. These are observed estimate errors, not proof that one estimate alone caused the optimizer's choice. We retain both JSON estimates and executed plans so the intermediate counts can be checked.
+
+### Insert cost and allocated index storage
+
+Each trial creates a fresh disposable database, loads the same parents, installs at most one candidate, then inserts 10,000 applications and 8,000 interviews in 36 batched INSERT statements within one transaction. Each state's first trial is an unmeasured workload warm-up; five further trials are retained. State order rotates between trials. Both inserted tables are compared in full with their expected rows after every trial, including warm-ups.
+
+The timer sums Performance Schema INSERT statement durations for that connection. It excludes COMMIT, parent loading, index creation, statistics collection and client startup; it is not end-to-end ingestion latency. Storage columns are estimated total secondary-index bytes for each table after loading, not the candidate's isolated file size.
+
+| State | Median INSERT ms | Min-max ms | Application index bytes | Interview index bytes |
+| --- | --- | --- | --- | --- |
+| baseline | 147.729 | 143.416-154.865 | 835,584 | 180,224 |
+| interview_time | 154.745 | 152.351-158.233 | 835,584 | 458,752 |
+| application_date | 154.469 | 151.329-160.103 | 1,097,728 | 180,224 |
+
+Both candidate states have higher insert medians in this workload, with overlapping observed ranges. The extra allocated secondary-index bytes are 262,144 for the application-date candidate and 278,528 for the interview-time candidate relative to baseline. The comparison measures this bulk-insert workload, not individual-write latency, updates, concurrent users or a production read/write mix. It supports a conditional recommendation rather than installing every index by default.
+
+[Additional raw runs, summaries, plans and environment](../evidence/final/additional/verification.txt) are retained beside the original evidence. Run `python3 scripts/extend_experiments.py --output-dir tmp/extra-run` to reproduce them; the output directory must be empty or absent.
+
 ## Index decisions and limits
 
-Both candidates are retained as reproducible, optional SQL for the two demonstrated reporting needs. We leave `schema.sql` unchanged because the current small demonstration does not establish an operational read/write workload. The harness installs each candidate separately, measures it, removes it and checks that the original index inventory is restored. If deploying these reporting workloads, the measured benefits justify a further index trial; they do not measure the added insert/update cost or storage pressure.
+Both candidates are retained as reproducible, optional SQL for the two demonstrated reporting needs. We leave `schema.sql` unchanged because the current small demonstration does not establish an operational read/write workload. The harness installs each candidate separately, measures it, removes it and checks that the original index inventory is restored. The added trials show that broader date windows can regress and that the candidates increase allocated index storage and bulk-insert medians. Deploy only for a justified query mix; update overhead and concurrent workloads remain unmeasured.
 
 The original PK/UNIQUE/FK-created indexes and candidate inventories are in [indexes.tsv](../evidence/final/indexes.tsv). Estimated table/index bytes are in [table_stats.tsv](../evidence/final/table_stats.tsv). Those allocation estimates can be divided by page size for approximate allocated pages; they are not measured physical reads. No cold-cache, disk-I/O, concurrent-load or production-scale claim is made. Actual plans show nested-loop lookups, scans, materialization, sorting and duplicate removal; hash and sort-merge remain theoretical comparisons rather than observed operators in these trials.

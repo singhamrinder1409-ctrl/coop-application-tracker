@@ -1,0 +1,17 @@
+Evidence checker verification, 2026-12-07 America/Vancouver
+Negative tests use disposable copies; repository evidence is unchanged.
+
+PASS valid saved package accepted
+PASS final input hashes, deterministic fixtures and all 141 answer digests
+PASS 225 timings, 45 summaries/plans, candidate inventories and 81 storage rows
+PASS additional window counts, 90 timings, 18 summaries and 15 insert measurements
+Saved evidence is internally consistent. Rerun database tools to verify SQL execution independently.
+
+PASS rejected input hash mismatch
+PASS rejected failed result check
+PASS rejected altered timing
+PASS rejected missing warmup plan
+PASS rejected altered estimate
+PASS rejected nonfinite insert time
+PASS rejected missing additional evidence
+PASS four optimized-mode rejection checks for the two new tools

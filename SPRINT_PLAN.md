@@ -14,7 +14,7 @@ Group 3: Amrinder Singh, Jaiman Singh and Aashna Sadeque. We worked together on 
 
 ## What changed
 
-The nine base tables, 59 columns, relationships and integrity rules remain unchanged. The earlier design, normalization, ownership, migration, advanced reports, views and scheduling transaction are retained. New experiment SQL and two standard-library Python tools add controlled datasets, independent result checks, measured plans and numeric algorithm models.
+The nine base tables, 59 columns, relationships and integrity rules remain unchanged. The earlier design, normalization, ownership, migration, advanced reports, views and scheduling transaction are retained. New experiment SQL and standard-library Python tools add controlled datasets, independent result checks, measured plans and numeric algorithm models.
 
 The larger fixture exposed a limitation that the six-application demonstration could not show. R3 recalculated a student's average for each application and exceeded the 180-second client check limit at 50,000 applications. We changed it to calculate each student average once and join that result to applications. Its result matches all 10,000 independently expected rows at that scale, and the original small-fixture result is unchanged. The [rewrite record](evidence/final/query-rewrite.txt) contains both plans. The timeout is not an exact server duration, so we do not calculate a speedup ratio from it.
 
@@ -28,9 +28,15 @@ The [measurement report](docs/QUERY_RESULTS.md) gives the actual figures and the
 
 No core technical goal was left without evidence. The original R3 attempt failed the large-fixture check; its correction and successful rerun are included rather than treating the partial attempt as complete. We compared real operators available in MySQL, while block nested-loop and sort-merge remain explained models. We did not force algorithms that this engine does not expose.
 
-The fixtures are synthetic, warm-cache and limited to 50,000 applications on one machine. Five runs show the variation observed here; they do not establish production performance or cold-disk behavior. Table storage statistics are estimates, not physical query-read counts. Candidate index write overhead, concurrent workloads, deadlocks, crash recovery and API authorization are not measured. The tracker has no status history, so current-status reports cannot reconstruct past transitions. The standalone scheduling procedure still requires a fresh connection outside a caller transaction.
+The fixtures are synthetic, warm-cache and limited to 50,000 applications on one machine. Five runs show the variation observed here; they do not establish production performance or cold-disk behavior. Table storage statistics are estimates, not physical query-read counts. Additional trials now compare index bulk-insert cost, allocated storage and three date-window widths. Concurrent workloads, updates, deadlocks, crash recovery and API authorization remain unmeasured. The tracker has no status history, so current-status reports cannot reconstruct past transitions. The standalone scheduling procedure still requires a fresh connection outside a caller transaction.
 
 The team must still review the exported video, measure its duration, confirm instructor/TA access and complete the Brightspace upload. Repository tests cannot establish those steps.
+
+## Additional evidence beyond the original goals
+
+The [extra experiments](docs/QUERY_RESULTS.md#extra-selectivity-and-write-experiments) add 18 selectivity configurations, 90 measured reads and 15 measured bulk-insert trials. All read answers and all inserted application/interview rows match independent expected data. The interview index helps the narrow window but regresses for broader windows here; both candidates add storage and higher insert medians with overlapping timing ranges. This makes the index recommendation conditional on the workload.
+
+`python3 scripts/check_evidence.py` checks the saved package without MySQL, including implementation hashes, fixture/answer digests, timing summaries, index inventories and plan estimates. It does not replace SQL execution. Earlier evidence and the archived previous report remain unchanged. The [submission guide](docs/COURSE_SUBMISSION_GUIDE.md#earlier-commitments-and-feedback-retained) links earlier requirements directly to their current sections and checks.
 
 ## Course competencies demonstrated
 
@@ -59,11 +65,11 @@ The stronger measurement and peer-review tasks above include these checks within
 
 | Topic | Current limitation | Proposed objective check |
 | --- | --- | --- |
-| Selection, selectivity and access paths | Only one narrow interview window and one application-date window are measured | Repeat the interview query with 2-, 14- and 28-day windows at each size, verify exact answers, and record estimated/actual matching rows and whether the candidate index is chosen |
+| Selection, selectivity and access paths | Three interview window widths are measured on one fixed synthetic distribution | Repeat the three windows under three different documented skew distributions, verify exact answers, and compare estimated/actual rows and index choice with the present fixed-distribution results |
 | Projection and duplicate elimination | Duplicate removal is observed, but its input multiplicity is not varied independently | Compare fixtures with one and three qualifying rounds per application. Require EXISTS and JOIN DISTINCT to return the same distinct IDs; record rows entering duplicate removal and explain changes in work |
 | Sorting and memory | External-sort arithmetic is worked, but spilling under controlled memory is not measured | Recalculate the 1,000-page example at M=10 and M=52 without notes, explaining 8,000 versus 4,000 materialized I/Os. Inspect query plans at two documented session sort-buffer settings and report whether spill evidence is actually available, rather than assuming it occurs |
 | Join algorithms and estimates | One engine and fixed fixtures limit which algorithms are observed | For the interview pair, compare predicted cardinalities with actual rows at all three sizes, explain the observed nested-loop lookup, and justify when the worked hash or sorted-input model would be preferable. Do not claim to force an unavailable operator |
-| Equivalent queries and index tradeoffs | Warm instrumented runs do not measure a stable operational read/write mix | Use the proposed persistent-connection, 20-run comparison with exact-result checks and randomized order. Add one controlled bulk-insert comparison with and without each candidate; report elapsed time and estimated index bytes before recommending deployment |
+| Equivalent queries and index tradeoffs | Warm reads and single-writer bulk inserts do not establish a stable operational read/write mix | Use the proposed persistent-connection, 20-run comparison with exact-result checks and randomized order. Extend the completed insert comparison with controlled UPDATE trials and a specified read/write mix; report timing spread and storage before recommending deployment |
 
 Optional extension: add an application status-change history only after agreeing on what a transition means. Propose keys, FDs and a lossless design, migrate without losing current status, and test event ordering and historical counts. This would connect relational design and analytics with software requirements work. It is not included in the core 18 hours.
 

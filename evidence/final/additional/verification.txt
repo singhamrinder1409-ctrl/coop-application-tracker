@@ -1,0 +1,6 @@
+PASS 18 exact selectivity result comparisons
+PASS 90 measured selectivity executions with expected row counts
+PASS 18 bulk-insert trials including three unmeasured warmups
+PASS 36 exact inserted-table comparisons
+15 measured insert trials retained; 36 INSERT statements per trial
+All databases are disposable and retained; normal schema and earlier evidence unchanged.
