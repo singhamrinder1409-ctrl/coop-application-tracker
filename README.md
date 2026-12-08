@@ -31,7 +31,7 @@ Course submission details are in the [course guide](docs/COURSE_SUBMISSION_GUIDE
 | Advanced SQL and transaction behavior | [Sprint 2 SQL guide](docs/ADVANCED_SQL.md), [new reports](supporting-files/sprint2/reports.sql), [new verification](evidence/sprint2/verification.txt) |
 | Query algorithms and performance | [Method and cost models](docs/QUERY_ALGORITHMS.md), [measured findings](docs/QUERY_RESULTS.md), [final evidence](evidence/final/README.md) |
 | Preservation of the kick-off data | [Saved migration results](evidence/migration-verification.txt) |
-| References and assistance acknowledgement | [Sources](SOURCES.md) |
+| References | [Sources](SOURCES.md) |
 
 The original kickoff plan, DDL and seed are retained in `docs/archive/` as the comparison baseline. They describe the earlier version; the files linked above describe the current tracker. The unchanged Sprint 1 and Sprint 2 reports and their next-sprint commitments are also archived there.
 

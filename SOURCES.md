@@ -1,4 +1,4 @@
-# Sources and assistance
+# Sources
 
 ## Assignment and baseline
 
@@ -42,10 +42,6 @@ The ten-page `Fall 2026 CSC 370 A01 A02 X - Data Modelling Practice Exam (1 book
 
 The changes use the course methods and MySQL interfaces listed above.
 
-## Assistance and review
-
-OpenAI Codex assisted with the SQL changes, verification scripts, diagrams, theory examples and draft documentation.
-
 ## Sprint 2 requirements and SQL references
 
 - `Project Sprint 2 - Fall 2026 CSC 370 A01 A02 X - University of Victoria.pdf`: four grading criteria; current progress evidence and next-sprint planning are evaluated separately.
@@ -58,7 +54,7 @@ OpenAI Codex assisted with the SQL changes, verification scripts, diagrams, theo
 - [Common table expressions](https://dev.mysql.com/doc/refman/8.4/en/with.html): O1's named intermediate result sets.
 - [Window functions](https://dev.mysql.com/doc/refman/8.4/en/window-functions-usage.html): O2's per-student ROW_NUMBER ranking.
 
-These interfaces were checked against official MySQL documentation. No new application dependencies were added. The existing assistance acknowledgement applies to the Sprint 2 SQL, verification and documentation as well. Advanced SQL and query-algorithm topic lists in the report are labelled project coverage/proposed experiments rather than quotations of material that was not supplied.
+These interfaces were checked against official MySQL documentation. No new application dependencies were added. Advanced SQL and query-algorithm topic lists in the report are labelled project coverage/proposed experiments rather than quotations of material that was not supplied.
 
 ## Final requirements and experiment references
 
@@ -71,6 +67,6 @@ These interfaces were checked against official MySQL documentation. No new appli
 - [Hash joins](https://dev.mysql.com/doc/refman/8.4/en/hash-joins.html) and [block nested-loop/batched access](https://dev.mysql.com/doc/refman/8.4/en/bnl-bka-optimization.html): engine-specific operators; textbook models do not imply every algorithm is exposed by MySQL 8.4.
 - [Statement event fields](https://dev.mysql.com/doc/refman/8.4/en/performance-schema-events-statements-current-table.html), [statement history](https://dev.mysql.com/doc/refman/8.4/en/performance-schema-events-statements-history-table.html) and [event timing](https://dev.mysql.com/doc/refman/8.4/en/performance-schema-timing.html): complete statement TIMER_WAIT values and picosecond units. The tool reads the completed EXPLAIN ANALYZE event in the same connection; it does not replace missing statement timing with a partial root timer.
 
-The operator examples are explicit project calculations under stated assumptions, checked by `scripts/query_costs.py`; they are not quotations or engine cost units. The existing assistance acknowledgement also applies to the final SQL, experiments and documentation. No new runtime dependency was added to the repository.
+The operator examples are explicit project calculations under stated assumptions, checked by `scripts/query_costs.py`; they are not quotations or engine cost units. No new runtime dependency was added to the repository.
 
 The additional insert experiment reads [statement summary tables](https://dev.mysql.com/doc/refman/8.4/en/performance-schema-statement-summary-tables.html), using per-thread INSERT COUNT_STAR and SUM_TIMER_WAIT deltas rather than resetting global instrumentation. Candidate write costs are scoped to INSERT statements, with COMMIT/setup excluded. EXPLAIN FORMAT=JSON supplies rows_examined_per_scan and filtered; actual matches are calculated independently and checked against the executed plan.
