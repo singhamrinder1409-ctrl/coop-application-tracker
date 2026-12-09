@@ -71,8 +71,4 @@ The stronger measurement and peer-review tasks above include these checks within
 | Join algorithms and estimates | One engine and fixed fixtures limit which algorithms are observed | For the interview pair, compare predicted cardinalities with actual rows at all three sizes, explain the observed nested-loop lookup, and justify when the worked hash or sorted-input model would be preferable. Do not claim to force an unavailable operator |
 | Equivalent queries and index tradeoffs | Warm reads and single-writer bulk inserts do not establish a stable operational read/write mix | Use the proposed persistent-connection, 20-run comparison with exact-result checks and randomized order. Extend the completed insert comparison with controlled UPDATE trials and a specified read/write mix; report timing spread and storage before recommending deployment |
 
-Optional extension: add an application status-change history only after agreeing on what a transition means. Propose keys, FDs and a lossless design, migrate without losing current status, and test event ordering and historical counts. This would connect relational design and analytics with software requirements work. It is not included in the core 18 hours.
 
-## Submission
-
-One group member submits the repository URL, exact final published commit hash and group video in Brightspace. If the repository is private, confirm that instructor and TA can open the submitted version. The three-person formula gives 11 minutes but the supplied example says eight; keeping the measured export below eight minutes satisfies both. The local script targets about 7:30. Recording scripts and team checklists stay outside GitHub.
