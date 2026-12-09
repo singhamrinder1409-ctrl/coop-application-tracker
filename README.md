@@ -13,11 +13,10 @@ A MySQL database for tracking co-op applications, job postings, resume versions,
 
 ## Course project context
 
-Group 3: Amrinder Singh (`amrinder`), Jaiman Singh (`jaiman1`), Aashna Sadeque (`aashnas`). We worked together on the design, implementation, verification and documentation.
+Group 3: Amrinder Singh, Jaiman Singh, Aashna Sadeque. We worked together on the design, implementation, verification and documentation.
 
 This MySQL database tracks students' co-op applications, job postings, resume selections, interview rounds and offers. Sprint 1 added normalized resume selection, stronger integrity rules and complete diagrams. Sprint 2 adds advanced SQL reports, two views and a transaction without changing the base schema. The final work tests larger synthetic fixtures and improves the average-priority report after a measured timeout. All demonstration data is synthetic.
 
-Course submission details are in the [course guide](docs/COURSE_SUBMISSION_GUIDE.md).
 
 ## Design and evidence
 
